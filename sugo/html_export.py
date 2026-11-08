@@ -3,6 +3,7 @@ import re
 
 from pathlib import Path
 
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QBrush, QColor, QTextCharFormat, QTextCursor, QTextDocument, QTextFormat
 from PySide6.QtWidgets import QTextBrowser
 
@@ -26,10 +27,46 @@ def _keep_heading_weights(html: str) -> str:
     return _HEADING.sub(fix_heading, html)
 
 
+_BLOCK_TAG = re.compile(r"<(p|h[1-6]|li)\b([^>]*)>")
+
+
+def _keep_left_alignment(doc, html: str) -> str:
+    """A Qt a kifejezetten balra igazított bekezdésnél nem ír igazítást, így mentés után
+    "nincs beállítva" lenne. Itt a blokkok sorrendje alapján visszaírjuk a text-align:left-et
+    (csak ha a címkék és a blokkok száma egyezik, különben nem nyúlunk a HTML-hez)."""
+    left = []
+    block = doc.begin()
+    while block.isValid():
+        fmt = block.blockFormat()
+        left.append(fmt.hasProperty(QTextFormat.Property.BlockAlignment)
+                    and bool(fmt.alignment() & Qt.AlignmentFlag.AlignLeft)
+                    and not fmt.alignment() & (Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignRight))
+        block = block.next()
+    if not any(left):
+        return html
+    head, sep, body = html.partition("<body")
+    tags = list(_BLOCK_TAG.finditer(body))
+    if len(tags) != len(left):
+        return html
+    out, pos = [], 0
+    for m, is_left in zip(tags, left):
+        out.append(body[pos:m.start()])
+        attrs = m.group(2)
+        if is_left and "align" not in attrs:
+            if 'style="' in attrs:
+                attrs = attrs.replace('style="', 'style="text-align:left;', 1)
+            else:
+                attrs += ' style="text-align:left;"'
+        out.append(f"<{m.group(1)}{attrs}>")
+        pos = m.end()
+    out.append(body[pos:])
+    return head + sep + "".join(out)
+
+
 def export_html(doc) -> str:
     """A dokumentum HTML-je. A <body>-ból kiveszi a gép betűtípusát/méretét, hogy az
     alkalmazás alapbetűje később is állítható maradjon (a kézzel állított méretek maradnak)."""
-    html = _keep_heading_weights(doc.toHtml())
+    html = _keep_left_alignment(doc, _keep_heading_weights(doc.toHtml()))
     return re.sub(r"(<body style=\")([^\"]*)(\")",
                   lambda m: m.group(1) + _BODY_FONT.sub("", m.group(2)) + m.group(3), html, count=1)
 

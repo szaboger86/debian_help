@@ -98,3 +98,10 @@ törlés→Kuka, szerkesztés/mentés/kész/elvetés, Korábbi állapotok, Kuka)
 - **A megoldás:** szerkesztés indításakor `normalize_font_sizes()` a relatív/pixeles méreteket tényleges pontméretre váltja (a kinézet nem változik; px→pt 96/72-vel), ez nem számít módosításnak (nincs „mentetlen" jelzés, nincs visszavonható lépés). A méretállítás a korrekciót is kitisztítja (`clear_size_overrides`). Mentés/újratöltés után az explicit pontméret érvényesül, mert a normalizálás az explicit méretet részesíti előnyben. Szerkesztés nélkül az oldal HTML-je nem változik; az első mentéskor az oldal címsorai pontmérettel kerülnek a fájlba, onnantól stabilak.
 - **Betűméret mező:** `QDoubleSpinBox` (tizedes), a kurzornál lévő szöveg *tényleges* méretét mutatja, címsoroknál is; a tooltip is jelzi.
 - **Címsor-stílusok** (Normál szöveg, Cím 1–3): előre definiált méret és félkövér (Cím 1: 20 pt, Cím 2: 16 pt, Cím 3: 13 pt; `HEADING_STYLES`), utólag a méret szabadon állítható. A színt a téma adja (nem fix), így sötét módban is olvasható.
+
+## Igazítás (balra / középre / jobbra)
+
+- Három nem kizárólagos, benyomható gomb a formázó eszköztárban; a kijelölt összes bekezdésre hat.
+- Állapotok: ami igaz a kijelölésre, az be van nyomva; ha egyik sem (nincs beállítva, vagy a kijelölésben vegyes), egyik sincs benyomva. A benyomott gombra újra kattintva az igazítás beállítása megszűnik.
+- Mentés: a Qt a kifejezetten *balra* igazítást nem írja ki, ezért `html_export._keep_left_alignment` blokk-sorrend alapján visszaírja a `text-align:left`-et (csak ha a címkék és a blokkok száma egyezik).
+- Az ikonok saját rajzú háromsoros ikonok a téma betűszínével.

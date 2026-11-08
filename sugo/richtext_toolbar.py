@@ -23,6 +23,26 @@ HEADING_NAMES = ["Normál szöveg", "Cím 1", "Cím 2", "Cím 3"]
 HEADING_STYLES = {1: 20.0, 2: 16.0, 3: 13.0}
 
 
+def _align_icon(alignment, size=22):
+    """Háromsoros igazítás-ikon, a téma betűszínével."""
+    pixmap = QPixmap(size, size)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setPen(QApplication.palette().color(QPalette.ColorRole.ButtonText))
+    for i, w in enumerate((16, 10, 14)):
+        y = 5 + i * 5
+        if alignment == Qt.AlignmentFlag.AlignLeft:
+            x = 3
+        elif alignment == Qt.AlignmentFlag.AlignRight:
+            x = size - 3 - w
+        else:
+            x = (size - w) // 2
+        painter.drawLine(x, y, x + w - 1, y)
+        painter.drawLine(x, y + 1, x + w - 1, y + 1)
+    painter.end()
+    return QIcon(pixmap)
+
+
 def _text_icon(letter, *, bold=False, italic=False, underline=False, size=22):
     """Egyszerű betű-ikon (B / I / U) a témának megfelelő színnel."""
     pixmap = QPixmap(size, size)
@@ -72,6 +92,7 @@ class RichTextToolbar(QToolBar):
         self._build()
         target.currentCharFormatChanged.connect(self._refresh_char_buttons)
         target.cursorPositionChanged.connect(self._refresh_block_buttons)
+        target.selectionChanged.connect(self._refresh_block_buttons)
         self._refresh_char_buttons(target.currentCharFormat())
         self._refresh_block_buttons()
 
@@ -98,6 +119,24 @@ class RichTextToolbar(QToolBar):
         self.act_number.setCheckable(True)
         self.act_number.triggered.connect(lambda c: self._toggle_list(QTextListFormat.Style.ListDecimal))
         self.addAction(self.act_number)
+
+        self.addSeparator()
+
+        # --- Igazítás: nem kizárólagos, a kikapcsolt állapot a "nincs beállítva igazítás" ---
+        self.align_actions = {}
+        for key, label, tip in (
+                (Qt.AlignmentFlag.AlignLeft, "Balra", "Balra igazítás (újra kattintva megszűnik a beállítás)"),
+                (Qt.AlignmentFlag.AlignHCenter, "Középre", "Középre igazítás (újra kattintva megszűnik a beállítás)"),
+                (Qt.AlignmentFlag.AlignRight, "Jobbra", "Jobbra igazítás (újra kattintva megszűnik a beállítás)")):
+            act = QAction(label, self)
+            act.setToolTip(tip)
+            act.setCheckable(True)
+            act.triggered.connect(lambda c, k=key: self._set_alignment(k, c))
+            self.addAction(act)
+            self.align_actions[key] = act
+        self.act_align_left = self.align_actions[Qt.AlignmentFlag.AlignLeft]
+        self.act_align_center = self.align_actions[Qt.AlignmentFlag.AlignHCenter]
+        self.act_align_right = self.align_actions[Qt.AlignmentFlag.AlignRight]
 
         self.addSeparator()
 
@@ -198,6 +237,8 @@ class RichTextToolbar(QToolBar):
         self.act_italic.setIcon(_text_icon("I", italic=True))
         self.act_underline.setIcon(_text_icon("U", underline=True))
         self.act_bullet.setIcon(_text_icon("•"))
+        for key, act in self.align_actions.items():
+            act.setIcon(_align_icon(key))
         self.act_number.setIcon(_text_icon("1."))
         self.act_image.setIcon(_text_icon("▣"))
         self.highlight_btn.setIcon(_color_swatch_icon(self._state["highlight_color"]))
@@ -314,6 +355,32 @@ class RichTextToolbar(QToolBar):
             block = block.next()
         return blocks
 
+    def _set_alignment(self, alignment, on):
+        """Igazítás a kijelölt blokkokra; kikapcsolva a beállítás megszűnik (nincs igazítás)."""
+        cursor = self.target.textCursor()
+        cursor.beginEditBlock()
+        for block in self._selected_blocks():
+            c = QTextCursor(block)
+            fmt = c.blockFormat()
+            if on:
+                fmt.setAlignment(alignment | Qt.AlignmentFlag.AlignAbsolute)
+            else:
+                fmt.clearProperty(QTextFormat.Property.BlockAlignment)
+            c.setBlockFormat(fmt)
+        cursor.endEditBlock()
+        self._refresh_block_buttons()
+
+    def _block_alignment(self, block):
+        """A blokk kifejezetten beállított igazítása (AlignLeft/HCenter/Right) vagy None."""
+        fmt = block.blockFormat()
+        if not fmt.hasProperty(QTextFormat.Property.BlockAlignment):
+            return None
+        a = fmt.alignment()
+        for key in self.align_actions:
+            if a & key:
+                return key
+        return None
+
     def _on_heading_chosen(self, index):
         level = index  # 0 = normál, 1..3 = címsor
         base = self.target.document().defaultFont().pointSizeF()
@@ -380,6 +447,12 @@ class RichTextToolbar(QToolBar):
         self.act_number.setChecked(style == QTextListFormat.Style.ListDecimal)
         for w in (self.heading_box, self.act_bullet, self.act_number):
             w.blockSignals(False)
+        values = {self._block_alignment(b) for b in self._selected_blocks()}
+        common = values.pop() if len(values) == 1 else None
+        for key, act in self.align_actions.items():
+            act.blockSignals(True)
+            act.setChecked(key == common)
+            act.blockSignals(False)
 
     def _refresh_char_buttons(self, fmt: QTextCharFormat):
         widgets = (self.act_bold, self.act_italic, self.act_underline,
