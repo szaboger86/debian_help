@@ -35,7 +35,7 @@ class DbInfoDialog(QDialog):
         intro.setWordWrap(True)
         layout.addWidget(intro)
 
-        self.rows = collect_db_info(store, al.log_file())
+        self.rows = collect_db_info(store, al.log_file(), al.settings_file())
         form = QFormLayout()
         form.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
         self.value_labels: dict[str, QLabel] = {}
@@ -115,6 +115,10 @@ class LogDialog(QDialog):
         self.path_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.path_label.setToolTip("A naplófájl helye (a program indulásakor jön létre, rotálva: 1 MB × 5)")
         layout.addWidget(self.path_label)
+        self.settings_label = QLabel(f"Beállítások fájlja: {al.settings_file()}", self)
+        self.settings_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.settings_label.setToolTip("Innen olvassa és ide menti a program a beállításait (téma, eszköztár-mód stb.)")
+        layout.addWidget(self.settings_label)
         self.crash_label = QLabel(f"Súlyos hiba esetén ide is: {al.crash_file()}", self)
         self.crash_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         layout.addWidget(self.crash_label)

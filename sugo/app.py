@@ -42,6 +42,12 @@ def main() -> int:
     build = ", ".join(x for x in (info["channel"], info["branch"], info["commit"]) if x)
     log.info("=== %s %s [%s] indul (Python %s, Qt %s, PySide %s) ===", APP_NAME, info["version"], build,
              sys.version.split()[0], qVersion(), PySide6.__version__)
+    log.info("Program könyvtára: %s", Path(__file__).resolve().parent.parent)
+    log.info("Beállítások fájlja: %s (%s)", app_logging.settings_file(),
+             "írható" if app_logging.settings_writable() else "NEM írható, a beállítások nem mentődnek!")
+    log.info("Adat- és naplómappa: %s", app_logging.default_log_dir().parent)
+    if not app_logging.settings_writable():
+        log.error("A beállítások fájlja nem írható: %s", app_logging.settings_file())
     icons.setup_icon_theme()                                      # rendszer ikontéma (KDE/GTK) a venv-es Qt-nak
     init_system_palette(app)
     apply_theme(app, QSettings().value("theme", "auto"))

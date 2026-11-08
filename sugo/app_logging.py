@@ -11,12 +11,13 @@ from __future__ import annotations
 
 import logging
 import logging.handlers
+import os
 import sys
 import traceback
 from datetime import datetime
 from pathlib import Path
 
-from PySide6.QtCore import QObject, QtMsgType, Signal
+from PySide6.QtCore import QObject, QSettings, QtMsgType, Signal
 
 LOGGER_NAME = "sugo"
 LOG_FILE_NAME = "debian-sugo.log"
@@ -79,6 +80,22 @@ def level_name(value: int) -> str:
         if num == value:
             return name
     return DEFAULT_LEVEL
+
+
+def settings_file() -> Path:
+    """A beállítások (QSettings) fájlja, pl. ~/.config/debian-sugo/debian-sugo.conf."""
+    return Path(QSettings().fileName())
+
+
+def settings_writable() -> bool:
+    """Írható-e a beállítások fájlja (vagy ha még nincs, a mappája létrehozható/írható)."""
+    path = settings_file()
+    if path.exists():
+        return os.access(path, os.W_OK)
+    parent = path.parent
+    while not parent.exists() and parent != parent.parent:
+        parent = parent.parent
+    return os.access(parent, os.W_OK)
 
 
 def default_log_dir() -> Path:

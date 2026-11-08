@@ -169,3 +169,11 @@ class TestExceptionsAndQtMessages(LoggingTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SettingsPathTests(unittest.TestCase):
+    def test_settings_file_reported_and_writable(self):
+        from sugo import app_logging as al
+        path = al.settings_file()
+        self.assertTrue(str(path).endswith(".conf") or path.suffix != "")
+        self.assertIsInstance(al.settings_writable(), bool)

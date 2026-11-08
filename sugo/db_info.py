@@ -25,7 +25,7 @@ def local_time(iso: str | None) -> str:
         return iso
 
 
-def collect_db_info(store: Store, log_path: Path | None = None) -> list[tuple[str, str]]:
+def collect_db_info(store: Store, log_path: Path | None = None, settings_path: Path | None = None) -> list[tuple[str, str]]:
     """(címke, érték) sorok: a program adatbázisa, a hozzákötött .db fájl, állapot, tartalom, napló."""
     stats = store.stats()
     sync = store.sync_info()
@@ -54,6 +54,8 @@ def collect_db_info(store: Store, log_path: Path | None = None) -> list[tuple[st
     ]
     if log_path is not None:
         rows.append(("Naplófájl", str(log_path)))
+    if settings_path is not None:
+        rows.append(("Beállítások fájlja", str(settings_path)))
     return rows
 
 
