@@ -86,3 +86,10 @@ törlés→Kuka, szerkesztés/mentés/kész/elvetés, Korábbi állapotok, Kuka)
 - Védőkorlát: `tests/test_qt6_port.py` (nincs PyQt5/`exec_`/`setFontFamily` maradvány, a PySide6 verzió egyezik a `requirements.txt` pinjével). A teljes tesztcsomag (297) tiszta venv-ben is lefut.
 - Kinézet: ugyanaz a tartalom Qt5 és Qt6 alatt lényegében azonosan jelenik meg; Qt6-ban a `<code>` szövegek fix szélességű betűvel látszanak. A betűtípus a két Qt-csomag eltérő betűkonfigurációja miatt eltérhet.
 - Ismert korlát (nem az átállás miatt): a `px`-ben méretezett eredeti HTML-címsorok (pl. `h4 {font-size:16px}`) a szerkesztő pontméret-állítására nem reagálnak (a Qt a pixelméretet részesíti előnyben).
+
+## Ikonok (`sugo/icons.py`)
+- **Nincs saját ikonkészlet és nincs külön megjelenési téma** (csak a Világos/Sötét/Automatikus marad): a műveletek a rendszer ikontémájából kapnak ikont, a Qt beépített ikonjai a tartalék.
+- Minden művelethez szabványos (freedesktop) ikonnevek **listája** tartozik: a sima név (Breeze: `document-save`) és a `-symbolic` változat (a modern GTK/Adwaita csak ezt hozza), a végén a `QStyle.StandardPixmap` tartalék. Így KDE- és GTK-témákkal is működik, és ikon nélkül sosem marad művelet. A leképezés egy helyen van (`ACTION_ICONS`, a témafáé: `TREE_ICONS`); új műveletnél ide kell felvenni.
+- A PySide6 saját Qt-ja a rendszer platformtémáját nem tölti be, ezért `setup_icon_theme()` induláskor felveszi a szabványos ikonmappákat (XDG), és a témát kideríti: KDE `kdeglobals` → GTK 3/4 `settings.ini` → `gsettings` → telepített Breeze/Adwaita/hicolor (KDE-n a KDE-beállítás az első, máshol a GTK). Csak telepített téma jó. A napló rögzíti a választott témát.
+- Sötét témában az ikonok világosra színeződnek (`tint_icon`), a témafa (mappa/oldal) és a Kuka ikonjai is (a Qt standard ikonjai is a rendszertémából jönnek, ami sötéten maradna). Témaváltáskor minden ikon frissül.
+- Megjelenik a menükben, a klasszikus eszköztáron (kis ikon + felirat) és a szalagon (28 px ikon a felirat fölött). A `tests/test_icons.py` ellenőrzi, hogy a gépen lévő Breeze/Adwaita minden művelethez ad ikont.

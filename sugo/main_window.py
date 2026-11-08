@@ -17,6 +17,7 @@ from .config import APP_NAME
 from .dialogs import HistoryDialog, TrashDialog
 from .document_view import DocumentView
 from .exporter import export_html_folder
+from .icons import apply_action_icons
 from .info_dialogs import DbInfoDialog, LogDialog
 from .html_export import markdown_to_html
 from .importer import import_folder, load_page_html
@@ -24,7 +25,7 @@ from .sample_help import populate_sample
 from .ribbon import RibbonBar
 from .settings_dialog import SettingsDialog
 from .store import Store, StoreError
-from .theme import apply_theme
+from .theme import apply_theme, effective_dark
 from .topic_tree import TopicTree
 from .user_settings import add_recent, clear_recent, recent_databases
 
@@ -596,6 +597,7 @@ class MainWindow(QMainWindow):
                               (self.action_mode_ribbon, "Szalag mód"), (self.action_mode_menubar, "Menüsor mód"),
                               (self.action_db_info, "Adatbázis információ"), (self.action_log, "Alkalmazásnapló")):
             action.setIconText(label)
+        apply_action_icons(self, effective_dark())        # ikonok: rendszer ikontéma, Qt tartalékkal
 
         # --- klasszikus eszköztár: kisebb gombok (ikonokat később QSS-sel kaphatnak)
         self.classic_toolbar = QToolBar("Eszköztár", self)
@@ -766,6 +768,8 @@ class MainWindow(QMainWindow):
         QSettings().setValue("theme", key)
         log.info("Téma: %s", key)
         apply_theme(QApplication.instance(), key)
+        apply_action_icons(self, effective_dark())        # sötét témában világos ikonok
+        self.topics.refresh_icons()
         self.view.toolbar.refresh_icons()
 
     def show_help(self) -> None:

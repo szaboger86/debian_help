@@ -252,8 +252,8 @@ QToolButton:disabled {
     border: none;
 }
 #ribbonStack QToolButton {
-    min-width: 70px;
-    min-height: 54px;
+    min-width: 72px;
+    min-height: 66px;
     padding: 4px 8px;
     border: 1px solid transparent;
     border-radius: 5px;

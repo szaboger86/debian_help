@@ -7,11 +7,13 @@ from datetime import datetime
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QDialog, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QSplitter,
-    QStyle, QVBoxLayout,
+    QVBoxLayout,
 )
 
 from .document_view import StoreBrowser
+from .icons import tree_icon
 from .store import Store, StoreError
+from .theme import effective_dark
 
 
 log = logging.getLogger(__name__)
@@ -65,10 +67,10 @@ class TrashDialog(QDialog):
 
     def refresh(self) -> None:
         self.list.clear()
-        style = self.style()
+        dark = effective_dark()
         for node in self.store.trash():
             item = QListWidgetItem(
-                style.standardIcon(QStyle.StandardPixmap.SP_DirIcon if node.is_folder else QStyle.StandardPixmap.SP_FileIcon),
+                tree_icon(node.is_folder, dark),
                 f"{node.title}    (törölve: {local_time(node.deleted_at)})")
             item.setData(Qt.ItemDataRole.UserRole, node.id)
             self.list.addItem(item)

@@ -7,7 +7,7 @@ tartalma összecsukható / kinyitható.
 """
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtWidgets import (
     QFrame, QHBoxLayout, QSizePolicy, QStackedWidget, QTabBar, QToolButton, QVBoxLayout, QWidget,
 )
@@ -16,7 +16,8 @@ from PySide6.QtWidgets import (
 class RibbonBar(QWidget):
     toggled = Signal(bool)          # True = kinyitva, False = összecsukva
 
-    EXPANDED_HEIGHT = 104
+    EXPANDED_HEIGHT = 118
+    ICON_SIZE = 28
     COLLAPSED_EXTRA = 8
 
     def __init__(self, parent: QWidget | None = None) -> None:
@@ -92,6 +93,7 @@ class RibbonBar(QWidget):
         btn = QToolButton(tab_page)
         btn.setDefaultAction(action)
         btn.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
+        btn.setIconSize(QSize(self.ICON_SIZE, self.ICON_SIZE))
         btn.setAutoRaise(False)
         btn.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         lay.insertWidget(lay.count() - 1, btn)          # a záró stretch elé

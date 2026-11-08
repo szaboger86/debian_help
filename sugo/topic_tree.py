@@ -5,11 +5,13 @@ import logging
 
 from PySide6.QtCore import QEvent, Qt, Signal
 from PySide6.QtWidgets import (
-    QAbstractItemView, QInputDialog, QLineEdit, QMenu, QMessageBox, QPushButton, QStyle,
+    QAbstractItemView, QInputDialog, QLineEdit, QMenu, QMessageBox, QPushButton,
     QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
+from .icons import tree_icon
 from .store import Store, StoreError
+from .theme import effective_dark
 
 log = logging.getLogger(__name__)
 
@@ -42,6 +44,7 @@ class TopicTree(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.store: Store | None = None
+        self._set_icons(effective_dark())
         self.delete_guard = lambda node_id: True   # a főablak állítja: szerkesztés közbeni védelem
 
         layout = QVBoxLayout(self)
@@ -115,15 +118,23 @@ class TopicTree(QWidget):
         if self.search_bar.text().strip():
             self.set_filter(self.search_bar.text())
 
+    def _set_icons(self, dark: bool) -> None:
+        self._folder_icon = tree_icon(True, dark)
+        self._page_icon = tree_icon(False, dark)
+
+    def refresh_icons(self, dark: bool | None = None) -> None:
+        """Témaváltáskor: a mappa-/oldalikonok újraszínezése a meglévő elemeken."""
+        self._set_icons(effective_dark() if dark is None else dark)
+        for item in self._iter_items():
+            item.setIcon(0, self._folder_icon if item.data(0, KIND_ROLE) == "folder" else self._page_icon)
+
     def _build(self, parent_item, parent_id) -> None:
-        style = self.style()
         for node in self.store.children(parent_id):
             item = QTreeWidgetItem(parent_item, [node.title])
             item.setData(0, ID_ROLE, node.id)
             item.setData(0, KIND_ROLE, node.kind)
             item.setToolTip(0, node.title)           # a hosszú, levágott címek teljes szövege
-            item.setIcon(0, style.standardIcon(QStyle.StandardPixmap.SP_DirIcon if node.is_folder
-                                               else QStyle.StandardPixmap.SP_FileIcon))
+            item.setIcon(0, self._folder_icon if node.is_folder else self._page_icon)
             if node.is_folder:
                 self._build(item, node.id)
 

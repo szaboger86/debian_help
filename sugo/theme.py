@@ -5,6 +5,7 @@ from PySide6.QtWidgets import QApplication, QStyleFactory
 from .config import THEME_DIR, THEMES
 
 _SYSTEM_PALETTE = None  # a rendszer eredeti palettája, az automatikus módhoz
+_EFFECTIVE_DARK = False  # az éppen érvényes téma sötét-e (az ikonok színezéséhez)
 
 
 def init_system_palette(app):
@@ -60,11 +61,18 @@ def system_is_dark():
     return pal.color(QPalette.ColorRole.Window).lightness() < 128
 
 
+def effective_dark() -> bool:
+    """Az éppen alkalmazott téma sötét-e (az automatikus mód feloldva)."""
+    return _EFFECTIVE_DARK
+
+
 def apply_theme(app, key):
     """Téma alkalmazása: 'auto' | 'light' | 'dark'."""
+    global _EFFECTIVE_DARK
     if key not in THEMES:
         key = "auto"
     effective = ("dark" if system_is_dark() else "light") if key == "auto" else key
+    _EFFECTIVE_DARK = effective == "dark"
 
     app.setStyle(QStyleFactory.create("Fusion"))
     app.setPalette(make_dark_palette() if effective == "dark" else make_light_palette())
