@@ -169,3 +169,30 @@ QToolTip {
 QSplitter::handle {
     background-color: #f2f3f5;
 }
+
+/* Szerkesztés közben a tartalom kerete kiemelt */
+QTextBrowser[editing="true"] {
+    border: 2px solid #2f6fe0;
+}
+
+/* Formázó eszköztár */
+QToolBar {
+    border: none;
+    spacing: 4px;
+    padding: 2px;
+}
+QToolButton {
+    border: 1px solid transparent;
+    border-radius: 5px;
+    padding: 3px 6px;
+}
+QToolButton:hover {
+    background-color: #d4d8dd;
+}
+QToolButton:checked {
+    background-color: #2f6fe0;
+    color: #ffffff;
+}
+QToolButton:disabled {
+    color: #8b8f96;
+}

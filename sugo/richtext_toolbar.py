@@ -1,0 +1,334 @@
+"""Formázó eszköztár a helyben szerkesztéshez.
+
+A Szoftver-Tervező Napló-fülének `build_richtext_toolbar` függvényéből átvéve
+(PySide6 -> PyQt5), kibővítve címsor- és listagombokkal.
+"""
+
+from PyQt5.QtCore import QSize, Qt
+from PyQt5.QtGui import (
+    QBrush, QColor, QFont, QIcon, QPainter, QPixmap, QTextBlockFormat,
+    QTextCharFormat, QTextCursor, QTextListFormat, QPalette,
+)
+from PyQt5.QtWidgets import (
+    QAction, QApplication, QColorDialog, QComboBox, QLabel, QMenu, QSpinBox,
+    QTextEdit, QToolBar, QToolButton, QVBoxLayout, QWidget,
+)
+
+HEADING_NAMES = ["Normál szöveg", "Cím 1", "Cím 2", "Cím 3"]
+HEADING_SCALE = {1: 1.8, 2: 1.4, 3: 1.2}
+
+
+def _text_icon(letter, *, bold=False, italic=False, underline=False, size=22):
+    """Egyszerű betű-ikon (B / I / U) a témának megfelelő színnel."""
+    pixmap = QPixmap(size, size)
+    pixmap.fill(Qt.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.Antialiasing)
+    font = painter.font()
+    font.setPointSize(int(size * 0.7))
+    font.setBold(bold)
+    font.setItalic(italic)
+    font.setUnderline(underline)
+    painter.setFont(font)
+    painter.setPen(QApplication.palette().color(QPalette.ButtonText))
+    painter.drawText(pixmap.rect(), Qt.AlignCenter, letter)
+    painter.end()
+    return QIcon(pixmap)
+
+
+def _color_swatch_icon(color, size=20):
+    """Kis, kerekített négyzet: az aktuális kiemelés-/betűszínt mutatja."""
+    pixmap = QPixmap(size, size)
+    pixmap.fill(Qt.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setBrush(color)
+    painter.setPen(QColor("#888888"))
+    painter.drawRoundedRect(1, 1, size - 2, size - 2, 3, 3)
+    painter.end()
+    return QIcon(pixmap)
+
+
+class RichTextToolbar(QToolBar):
+    """Formázó eszköztár egy QTextEdit-hez (vagy QTextBrowser-hez)."""
+
+    def __init__(self, target: QTextEdit, parent=None):
+        super().__init__(parent)
+        self.target = target
+        self._state = {
+            "highlight_color": QColor("#ffff66"),
+            "text_color": QColor("#e74c3c"),
+        }
+        self.setMovable(False)
+        self.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
+        self.setIconSize(QSize(18, 18))
+        self._build()
+        target.currentCharFormatChanged.connect(self._refresh_char_buttons)
+        target.cursorPositionChanged.connect(self._refresh_block_buttons)
+        self._refresh_char_buttons(target.currentCharFormat())
+        self._refresh_block_buttons()
+
+    # ------------------------------------------------------------------
+    # Felépítés
+    # ------------------------------------------------------------------
+    def _build(self):
+        self.heading_box = QComboBox(self)
+        self.heading_box.addItems(HEADING_NAMES)
+        self.heading_box.setToolTip("Bekezdés stílusa")
+        self.heading_box.activated.connect(self._on_heading_chosen)
+        self.addWidget(self.heading_box)
+
+        self.act_bullet = QAction("Lista", self)
+        self.act_bullet.setToolTip("Felsorolás")
+        self.act_bullet.setCheckable(True)
+        self.act_bullet.triggered.connect(lambda c: self._toggle_list(QTextListFormat.ListDisc))
+        self.addAction(self.act_bullet)
+
+        self.act_number = QAction("1. lista", self)
+        self.act_number.setToolTip("Számozott lista")
+        self.act_number.setCheckable(True)
+        self.act_number.triggered.connect(lambda c: self._toggle_list(QTextListFormat.ListDecimal))
+        self.addAction(self.act_number)
+
+        self.addSeparator()
+
+        self.act_bold = QAction("Félkövér", self)
+        self.act_bold.setCheckable(True)
+        self.act_bold.setShortcut("Ctrl+B")
+        self.act_bold.triggered.connect(lambda c: self._set_char_format(bold=c))
+        self.addAction(self.act_bold)
+
+        self.act_italic = QAction("Dőlt", self)
+        self.act_italic.setCheckable(True)
+        self.act_italic.setShortcut("Ctrl+I")
+        self.act_italic.triggered.connect(lambda c: self._set_char_format(italic=c))
+        self.addAction(self.act_italic)
+
+        self.act_underline = QAction("Aláhúzott", self)
+        self.act_underline.setCheckable(True)
+        self.act_underline.setShortcut("Ctrl+U")
+        self.act_underline.triggered.connect(lambda c: self._set_char_format(underline=c))
+        self.addAction(self.act_underline)
+
+        self.addSeparator()
+
+        # --- Kiemelés (szín-négyzet gomb + legördülő) ---
+        self.highlight_btn = QToolButton(self)
+        self.highlight_btn.setCheckable(True)
+        self.highlight_btn.setText("Kiemelés")
+        self.highlight_btn.setToolTip("Kiemelés")
+        self.highlight_btn.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
+        self.highlight_btn.setIconSize(QSize(20, 20))
+        self.highlight_btn.setPopupMode(QToolButton.MenuButtonPopup)
+        menu = QMenu(self.highlight_btn)
+        act = QAction("Egyéni szín...", self)
+        act.triggered.connect(self._pick_highlight_color)
+        menu.addAction(act)
+        self.highlight_btn.setMenu(menu)
+        self.highlight_btn.toggled.connect(self._toggle_highlight)
+        self.addWidget(self.highlight_btn)
+
+        # --- Betűszín ---
+        self.color_btn = QToolButton(self)
+        self.color_btn.setCheckable(True)
+        self.color_btn.setText("Betűszín")
+        self.color_btn.setToolTip("Betűszín")
+        self.color_btn.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
+        self.color_btn.setIconSize(QSize(20, 20))
+        self.color_btn.setPopupMode(QToolButton.MenuButtonPopup)
+        menu = QMenu(self.color_btn)
+        act = QAction("Egyéni szín...", self)
+        act.triggered.connect(self._pick_text_color)
+        menu.addAction(act)
+        self.color_btn.setMenu(menu)
+        # a betűszínnek nincs "kikapcsolt" állapota: mindig az utolsó színt alkalmazza
+        self.color_btn.clicked.connect(
+            lambda c: self._set_char_format(color=self._state["text_color"])
+        )
+        self.addWidget(self.color_btn)
+
+        self.addSeparator()
+
+        # --- Betűméret ---
+        self.size_box = QSpinBox(self)
+        self.size_box.setRange(6, 48)
+        self.size_box.setValue(11)
+        self.size_box.setSuffix(" pt")
+        self.size_box.setFixedWidth(80)
+        self.size_box.valueChanged.connect(lambda v: self._set_char_format(point_size=v))
+        container = QWidget(self)
+        lay = QVBoxLayout(container)
+        lay.setContentsMargins(8, 2, 8, 2)
+        lay.setSpacing(2)
+        lay.addWidget(self.size_box)
+        caption = QLabel("Betűméret")
+        caption.setAlignment(Qt.AlignCenter)
+        lay.addWidget(caption)
+        self.addWidget(container)
+
+        self.refresh_icons()
+
+    def refresh_icons(self):
+        """Ikonok újrarajzolása (téma váltáskor a betűszín miatt)."""
+        self.act_bold.setIcon(_text_icon("B", bold=True))
+        self.act_italic.setIcon(_text_icon("I", italic=True))
+        self.act_underline.setIcon(_text_icon("U", underline=True))
+        self.act_bullet.setIcon(_text_icon("•"))
+        self.act_number.setIcon(_text_icon("1."))
+        self.highlight_btn.setIcon(_color_swatch_icon(self._state["highlight_color"]))
+        self.color_btn.setIcon(_color_swatch_icon(self._state["text_color"]))
+
+    # ------------------------------------------------------------------
+    # Karakterformázás
+    # ------------------------------------------------------------------
+    def _set_char_format(self, *, bold=None, italic=None, underline=None,
+                         color=None, background=None, point_size=None):
+        fmt = QTextCharFormat()
+        if bold is not None:
+            fmt.setFontWeight(QFont.Bold if bold else QFont.Normal)  # Qt5 skála: 50 / 75
+        if italic is not None:
+            fmt.setFontItalic(italic)
+        if underline is not None:
+            fmt.setFontUnderline(underline)
+        if color is not None:
+            fmt.setForeground(color)
+        if background is not None:
+            fmt.setBackground(background)
+        if point_size is not None:
+            fmt.setFontPointSize(point_size)
+        cursor = self.target.textCursor()
+        if cursor.hasSelection():
+            cursor.mergeCharFormat(fmt)
+        self.target.mergeCurrentCharFormat(fmt)
+        self.target.setFocus()
+
+    def _pick_highlight_color(self):
+        color = QColorDialog.getColor(self._state["highlight_color"], self)
+        if not color.isValid():
+            return
+        self._state["highlight_color"] = color
+        self.highlight_btn.setIcon(_color_swatch_icon(color))
+        self.highlight_btn.setChecked(True)
+        self._set_char_format(background=color)
+
+    def _toggle_highlight(self, checked):
+        if checked:
+            self._set_char_format(background=self._state["highlight_color"])
+        else:
+            self._set_char_format(background=QBrush(Qt.NoBrush))
+
+    def _pick_text_color(self):
+        color = QColorDialog.getColor(self._state["text_color"], self)
+        if not color.isValid():
+            return
+        self._state["text_color"] = color
+        self.color_btn.setIcon(_color_swatch_icon(color))
+        self.color_btn.setChecked(True)
+        self._set_char_format(color=color)
+
+    # ------------------------------------------------------------------
+    # Bekezdésformázás (címsor, lista)
+    # ------------------------------------------------------------------
+    def _selected_blocks(self):
+        cursor = self.target.textCursor()
+        doc = self.target.document()
+        first = doc.findBlock(cursor.selectionStart())
+        last = doc.findBlock(cursor.selectionEnd())
+        blocks = []
+        block = first
+        while block.isValid():
+            blocks.append(block)
+            if block == last:
+                break
+            block = block.next()
+        return blocks
+
+    def _on_heading_chosen(self, index):
+        level = index  # 0 = normál, 1..3 = címsor
+        base = self.target.document().defaultFont().pointSizeF()
+        if base <= 0:
+            base = 11.0
+        edit = self.target.textCursor()
+        edit.beginEditBlock()
+        for block in self._selected_blocks():
+            cur = QTextCursor(block)
+            bf = cur.blockFormat()
+            bf.setHeadingLevel(level)
+            cur.setBlockFormat(bf)
+            cur.movePosition(QTextCursor.StartOfBlock)
+            cur.movePosition(QTextCursor.EndOfBlock, QTextCursor.KeepAnchor)
+            fmt = QTextCharFormat()
+            if level:
+                fmt.setFontWeight(QFont.Bold)
+                fmt.setFontPointSize(base * HEADING_SCALE[level])
+            else:
+                fmt.setFontWeight(QFont.Normal)
+                fmt.setFontPointSize(base)
+            cur.mergeCharFormat(fmt)
+        edit.endEditBlock()
+        self.target.setFocus()
+        self._refresh_block_buttons()
+
+    def _toggle_list(self, style):
+        cursor = self.target.textCursor()
+        current = cursor.currentList()
+        cursor.beginEditBlock()
+        if current is not None and current.format().style() == style:
+            for block in self._selected_blocks():
+                lst = block.textList()
+                if lst is not None:
+                    lst.remove(block)
+                    bf = QTextCursor(block).blockFormat()
+                    bf.setIndent(0)
+                    QTextCursor(block).setBlockFormat(bf)
+        else:
+            fmt = QTextListFormat()
+            fmt.setStyle(style)
+            cursor.createList(fmt)
+        cursor.endEditBlock()
+        self.target.setFocus()
+        self._refresh_block_buttons()
+
+    # ------------------------------------------------------------------
+    # Gombállapotok a kurzor pozíciója szerint
+    # ------------------------------------------------------------------
+    def _refresh_block_buttons(self):
+        cursor = self.target.textCursor()
+        level = cursor.blockFormat().headingLevel()
+        lst = cursor.currentList()
+        style = lst.format().style() if lst is not None else None
+        for w in (self.heading_box, self.act_bullet, self.act_number):
+            w.blockSignals(True)
+        self.heading_box.setCurrentIndex(level if 0 <= level <= 3 else 0)
+        self.act_bullet.setChecked(style == QTextListFormat.ListDisc)
+        self.act_number.setChecked(style == QTextListFormat.ListDecimal)
+        for w in (self.heading_box, self.act_bullet, self.act_number):
+            w.blockSignals(False)
+
+    def _refresh_char_buttons(self, fmt: QTextCharFormat):
+        widgets = (self.act_bold, self.act_italic, self.act_underline,
+                   self.highlight_btn, self.color_btn)
+        for w in widgets:
+            w.blockSignals(True)
+
+        self.act_bold.setChecked(fmt.fontWeight() > QFont.Normal)
+        self.act_italic.setChecked(fmt.fontItalic())
+        self.act_underline.setChecked(fmt.fontUnderline())
+
+        bg = fmt.background()
+        has_highlight = bg.style() != Qt.NoBrush and bg.color().alpha() > 0
+        self.highlight_btn.setChecked(has_highlight)
+        if has_highlight:
+            self._state["highlight_color"] = bg.color()
+        self.highlight_btn.setIcon(_color_swatch_icon(self._state["highlight_color"]))
+
+        fg = fmt.foreground()
+        default_color = self.target.palette().color(self.target.foregroundRole())
+        has_custom = fg.style() != Qt.NoBrush and fg.color() != default_color
+        self.color_btn.setChecked(has_custom)
+        if has_custom:
+            self._state["text_color"] = fg.color()
+        self.color_btn.setIcon(_color_swatch_icon(self._state["text_color"]))
+
+        for w in widgets:
+            w.blockSignals(False)

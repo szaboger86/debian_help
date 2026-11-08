@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="UTF-8">
+        <title>Conky beállítások és használat</title>
+        <style>
+            body {
+                font-family: sans-serif;
+                font-size: 15px;
+                line-height: 1.5;
+                margin: 20px;
+                background-color: #ffffff;
+                color: #333333;
+            }
+            h1 {
+                font-size: 30px;
+                text-align: center;
+                margin-bottom: 30px;
+            }
+            h2 {
+                font-size: 18px;
+                font-weight: normal;
+                margin-top: 40px;
+                
+            }
+            h3 {
+                font-size: 16px;
+                font-weight: bold;
+                margin-top: 20px;
+            }
+            p {
+                margin-bottom: 15px;
+            }
+            pre {
+                /* A háttérszín és a szegély teljesen eltávolítva a tökéletes megjelenítés érdekében */
+                padding: 15px;
+                overflow-x: auto;
+            }
+        </style>
+    </head>
+    <body>
+        <h1>Hasznos terminal parancsok</h1>
+        <p>Ennél a felhasználói felületnél a felhasználóval való kapcsolattartás parancsok segítségével történik. 
+            A felhasználó a billentyűzeten parancsokat gépel be, melyet a számítógép értelmez, végrehajt, és 
+            az eredményt (ha van) a képernyőn megjeleníti, esetleg hangjelzéssel jelzi 
+            a parancsvégrehajtás befejezését. A kimenet nem csak a monitor lehet, 
+            hanem tetszőleges fájl is.
+
+            Parancssori felhasználói felülettel szinte mindegyik operációs 
+            rendszer rendelkezik, mert sok olyan feladat is megoldható vele, 
+            amelyekre a grafikus felhasználói felület nem ad lehetőséget.
+        </p>
+
+        <p style="text-decoration: underline;"><b>Előnyei, és hátrányai</b></p>
+
+        <p>Előnyei:</p>
+                <ul>
+                    <li><b>gyors különösen automatikus kiegészítés használatával)</b></li>
+                    <li><b>rugalmas parancsbevitel (sokféle opció megadható)</b></li>
+                    <li><b>automatizálás (kötegelt fájlok, szkriptek végrehajtása)</b></li>
+                </ul>    
+        <p>Hátrányai:</p>
+                <ul>
+                    <li><b>nem szemléletes (általában rövid parancs- és paraméternevek)</b></li>
+                    <li><b>időbe telik az elsajátítása</b></li>
+                </ul>
+        <br>
+        <p>Az apt csomagkezelő parancsai gyakran használtak, az alábbiakban néhány példát találsz a használatukra.</p>
+
+        <h4>1. A backports tároló teljes tartalmának keresése</h4>
+        <pre><code>apt search "" --target-release bookworm-backports</code></pre>
+        <p style="text-decoration: underline;"> <b>Magyarázat:</p></b>
+        <p><b>apt search ""</b>: Ez a parancs minden csomagot megkeres, mivel a keresési feltétel egy üres string.</p>
+        <p><b>--target-release bookworm-backports</b>: Ez a kapcsoló mondja meg a programnak, hogy csak a bookworm-backports tárolóban keressen.</p>
+        <p>Ez a parancs hosszú kimenetet fog adni, de ez az, ami a legpontosabban megmutatja a backports tároló teljes tartalmát.</p>
+
+        <h4>2. Csomag keresése a backports tárolóban</h4>
+        <pre><code>apt search qbittorrent --target-release bookworm-backports</code></pre>
+        <p style="text-decoration: underline;"> <b>Magyarázat:</b></p>
+        <p><b>apt search qbittorrent</b>: Megmondja a programnak, hogy a "qbittorrent" nevű csomagra keressen.</p>
+        <p><b>--target-release bookworm-backports</b>: Ez a kapcsoló szűkíti a keresést, és csak a bookworm-backports tárolóban keresi meg a csomagot.</p>
+        <p>A kimenetből megtudhatod, hogy van-e a programból frissebb verzió a backports tárolóban, ami telepíthető a stabil kiadásra.</p>
+    </body>
+</html>

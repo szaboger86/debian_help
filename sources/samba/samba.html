@@ -1,0 +1,13 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0//EN" "http://www.w3.org/TR/REC-html40/strict.dtd">
+<html><head><meta name="qrichtext" content="1" /><style type="text/css">
+p, li { white-space: pre-wrap; }
+</style></head><body style=" font-weight:400; font-style:normal;">
+<h1 style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><span style=" font-size:xx-large; font-weight:600;">Samba fájlmegosztási beállítások</span></h1>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">FONTOS: A samba megosztás nembiztos hogy működik az újabb kernell-el....</p>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">A probléma, hogy a &quot;szaboger&quot; felhasználó nem tagja a &quot;sambashare&quot; csoportnak, a következő paranccsal orvosolható a parancssorban (CLI): 1.sudo usermod -aG sambashare szaboger</p>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">Magyarázat: sudo: Ezzel a paranccsal rendszergazdai (root) jogosultságokkal hajtod végre a következő parancsot, ami szükséges a felhasználói csoportok módosításához.</p>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">usermod: Ez a parancs a felhasználói fiókok módosítására szolgál.</p>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">-a: Ez a kapcsoló az &quot;append&quot; (hozzáfűz) rövidítése. Azt jelenti, hogy a felhasználót hozzá kell adni a megadott csoporthoz, anélkül, hogy eltávolítanád a többi csoportból, aminek már tagja.</p>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">-G sambashare: Ez határozza meg a csoport nevét (sambashare), amelyhez hozzá szeretnéd adni a felhasználót. Fontos, hogy itt nagy G betű van (supplementary groups).</p>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">szaboger: Ez a felhasználónév, akit hozzá szeretnél adni a csoporthoz.</p>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">2.sudo smbpasswd -a szaboger 3.sudo systemctl restart smbd nmbd</p></body></html>

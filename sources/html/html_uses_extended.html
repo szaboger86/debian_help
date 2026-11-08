@@ -1,123 +1,37 @@
-<!DOCTYPE html>
-<html lang="hu">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bővebb HTML Alapok</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background-color: #f3f4f6;
-            color: #374151;
-            padding: 20px;
-            line-height: 1.6;
-        }
-        h1 {
-            color: #1d4ed8;
-            text-align: center;
-            font-size: 2.5em;
-            margin-bottom: 20px;
-        }
-        h2 {
-            color: #1d4ed8;
-            font-size: 1.8em;
-            margin-top: 30px;
-            border-bottom: 2px solid #d1d5db;
-            padding-bottom: 5px;
-        }
-        .code-container {
-            background-color: #e5e7eb;
-            color: #1f2937;
-            padding: 15px;
-            border-radius: 8px;
-            margin: 10px 0;
-            overflow-x: auto;
-            text-align: left;
-        }
-        pre {
-            margin: 0;
-            white-space: pre-wrap;
-            word-wrap: break-word;
-            font-family: monospace;
-            background-color: transparent;
-            color: #1f2937;
-        }
-        /* Stílusok a tartalomhoz */
-        .content-section {
-            background-color: #fff;
-            padding: 20px;
-            border-radius: 8px;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-            margin-top: 20px;
-        }
-        a {
-            color: #1d4ed8;
-            text-decoration: underline;
-        }
-        img {
-            max-width: 100%;
-            height: auto;
-            border-radius: 8px;
-            display: block;
-            margin: 15px auto;
-        }
-    </style>
-</head>
-<body>
-
-    <header>
-        <h1>Bővebb HTML Alapok</h1>
-    </header>
-
-    <main>
-        <p>A weboldalak nem csupán szövegből állnak. Ez a példa megmutatja, hogyan adhatsz hozzá listákat, linkeket és képeket a tartalmadhoz.</p>
-
-        <div class="code-container">
-            <h2>Listák (`&lt;ul&gt;` és `&lt;ol&gt;`)</h2>
-            <p>A listák segítik a tartalmak rendszerezését. Az <code>&lt;ul&gt;</code> (unordered list) egy számozatlan, a <code>&lt;ol&gt;</code> (ordered list) pedig egy számozott listát hoz létre.</p>
-            <pre><code>&lt;!-- Számozatlan lista --&gt;
-&lt;ul&gt;
-  &lt;li&gt; HTML &lt;/li&gt;
-  &lt;li&gt; CSS &lt;/li&gt;
-  &lt;li&gt; JavaScript &lt;/li&gt;
-&lt;/ul&gt;
-
-&lt;!-- Számozott lista --&gt;
-&lt;ol&gt;
-  &lt;li&gt; Tervezés &lt;/li&gt;
-  &lt;li&gt; Kódolás &lt;/li&gt;
-  &lt;li&gt; Tesztelés &lt;/li&gt;
-&lt;/ol&gt;</code></pre>
-        </div>
-        
-        <div class="code-container">
-            <h2>Linkek (`&lt;a&gt;`)</h2>
-            <p>Az <code>&lt;a&gt;</code> tag segítségével tudunk hivatkozásokat létrehozni más weboldalakra. A <code>href</code> (hypertext reference) attribútum adja meg a céloldal címét.</p>
-            <pre><code>&lt;a href="https://www.google.com"&gt; Ugrás a Google-re &lt;/a&gt;</code></pre>
-        </div>
-
-        <div class="code-container">
-            <h2>Képek (`&lt;img&gt;`)</h2>
-            <p>A <code>&lt;img&gt;</code> tag képeket szúr be az oldalra. Az <code>src</code> (source) attribútum a kép elérési útvonalát adja meg, az <code>alt</code> (alternative text) pedig egy szöveges leírást, ami akkor jelenik meg, ha a kép nem töltődik be, vagy képernyőolvasó programok használják.</p>
-            <pre><code>&lt;img src="https://placehold.co/400x200/cccccc/333333?text=Kép+helye" alt="Helykitöltő kép"&gt;</code></pre>
-        </div>
-
-        <div class="content-section">
-            <h2>Nézd meg a gyakorlatban!</h2>
-            <p>Itt a felsorolt elemeket láthatod működés közben, a magyarázatok nélkül:</p>
-            <h3>Kedvenc nyelveim</h3>
-            <ul>
-                <li>HTML</li>
-                <li>CSS</li>
-                <li>JavaScript</li>
-            </ul>
-
-            <a href="https://www.google.com" target="_blank">Kattints ide, hogy eljuss a Google-re!</a>
-
-            <img src="https://placehold.co/400x200/cccccc/333333?text=Példa+kép" alt="Helykitöltő kép">
-
-        </div>
-
-    </main>
-</body>
-</html>
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0//EN" "http://www.w3.org/TR/REC-html40/strict.dtd">
+<html><head><meta name="qrichtext" content="1" /><style type="text/css">
+p, li { white-space: pre-wrap; }
+</style></head><body style=" font-weight:400; font-style:normal;">
+<h1 style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><span style=" font-size:xx-large; font-weight:600;">Bővebb HTML Alapok</span></h1>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">A weboldalak nem csupán szövegből állnak. Ez a példa megmutatja, hogyan adhatsz hozzá listákat, linkeket és képeket a tartalmadhoz.</p>
+<h2 style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><span style=" font-size:x-large; font-weight:600;">Listák (</span>&lt;ul&gt; és &lt;ol&gt;)</h2>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">A listák segítik a tartalmak rendszerezését. Az &lt;ul&gt; (unordered list) egy számozatlan, a &lt;ol&gt; (ordered list) pedig egy számozott listát hoz létre.</p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">&lt;!-- Számozatlan lista --&gt;</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">&lt;ul&gt;</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">  &lt;li&gt; HTML &lt;/li&gt;</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">  &lt;li&gt; CSS &lt;/li&gt;</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">  &lt;li&gt; JavaScript &lt;/li&gt;</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">&lt;/ul&gt;</span></p>
+<p style="-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><br /></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">&lt;!-- Számozott lista --&gt;</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">&lt;ol&gt;</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">  &lt;li&gt; Tervezés &lt;/li&gt;</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">  &lt;li&gt; Kódolás &lt;/li&gt;</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">  &lt;li&gt; Tesztelés &lt;/li&gt;</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">&lt;/ol&gt;</span></p>
+<p style="-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><br /></p>
+<h2 style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><span style=" font-size:x-large; font-weight:600;">Linkek (</span>&lt;a&gt;)</h2>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">Az &lt;a&gt; tag segítségével tudunk hivatkozásokat létrehozni más weboldalakra. A href (hypertext reference) attribútum adja meg a céloldal címét.</p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">&lt;a href=&quot;https://www.google.com&quot;&gt; Ugrás a Google-re &lt;/a&gt;</span></p>
+<p style="-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><br /></p>
+<h2 style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><span style=" font-size:x-large; font-weight:600;">Képek (</span>&lt;img&gt;)</h2>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">A &lt;img&gt; tag képeket szúr be az oldalra. Az src (source) attribútum a kép elérési útvonalát adja meg, az alt (alternative text) pedig egy szöveges leírást, ami akkor jelenik meg, ha a kép nem töltődik be, vagy képernyőolvasó programok használják.</p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">&lt;img src=&quot;https://placehold.co/400x200/cccccc/333333?text=Kép+helye&quot; alt=&quot;Helykitöltő kép&quot;&gt;</span></p>
+<p style="-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><br /></p>
+<h2 style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><span style=" font-size:x-large; font-weight:600;">Nézd meg a gyakorlatban!</span></h2>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">Itt a felsorolt elemeket láthatod működés közben, a magyarázatok nélkül:</p>
+<h3 style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><span style=" font-size:large; font-weight:600;">Kedvenc nyelveim</span></h3>
+<ul style="margin-top: 0px; margin-bottom: 0px; margin-left: 0px; margin-right: 0px; -qt-list-indent: 1;"><li style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">HTML</li>
+<li style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">CSS</li>
+<li style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">JavaScript</li></ul>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><a href="https://www.google.com"><span style=" color:#0b5fd0;">Kattints ide, hogy eljuss a Google-re!</span></a> <img src="https://placehold.co/400x200/cccccc/333333?text=Példa+kép" alt="Helykitöltő kép" title="" /></p></body></html>

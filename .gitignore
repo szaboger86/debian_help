@@ -15,3 +15,9 @@ debian-sugo.desktop
 # VSCode: csak a settings.json verziózva (helyi-only jelzés), minden más nem
 .vscode/*
 !.vscode/settings.json
+
+# Szerkesztő biztonsági másolatai
+*.bak
+
+# Súgó-adatbázisok (a felhasználó adata, nem a programé)
+*.db

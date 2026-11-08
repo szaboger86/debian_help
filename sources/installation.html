@@ -1,106 +1,21 @@
-<!DOCTYPE html>
-<html lang="hu">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Debian Telepítési Útmutató</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background-color: #f3f4f6;
-            color: #374151;
-            padding: 20px;
-            line-height: 1.6;
-        }
-        .container {
-            max-width: 800px;
-            margin: 0 auto;
-            background-color: #ffffff;
-            border: 1px solid #e5e7eb;
-            border-radius: 8px;
-            padding: 30px;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-        }
-        h1 {
-            color: #1d4ed8;
-            text-align: center;
-            font-size: 2em;
-            margin-bottom: 10px;
-        }
-        h2 {
-            color: #374151;
-            font-size: 1.5em;
-            margin-top: 25px;
-            margin-bottom: 15px;
-        }
-        .section {
-            border: 1px solid #e5e7eb;
-            background-color: #f9fafb;
-            border-radius: 6px;
-            padding: 20px;
-            margin-bottom: 20px;
-        }
-        .code {
-            background-color: #e5e7eb;
-            color: #1f2937;
-            padding: 10px;
-            border-radius: 4px;
-            font-family: 'Courier New', Courier, monospace;
-            overflow-x: auto;
-            margin-top: 10px;
-        }
-        ul {
-            list-style-type: disc;
-            margin-left: 20px;
-        }
-    </style>
-</head>
-<body>
-
-    <div class="container">
-        <!-- Header -->
-        <header>
-            <h1>Debian telepítési útmutató</h1>
-            <p style="text-align: center; color: #6b7280;">Egyszerű lépések a sikeres telepítéshez</p>
-            
-        </header>
-
-        <!-- Main Content -->
-        <main>
-            <div class="section">
-                <h2>Telepítési Módok</h2>
-                
-                <p><b>Alapértelmezett telepítés</b></p>
-                <p>A telepítés teljesen grafikus, de ha nem szeretnél teljes asztali felületet, a megfelelő ponton ne jelölj ki semmit. A grafikus felületek közül is választhatsz.</p>
-                
-                <p><b>Hátránya:</b></p>
-                <ul>
-                    <li>Később kézzel kell beállítanod a `sudo` jogosultságot.</li>
-                </ul>
-                <div class="code">
-                    sudo usermod -aG sudo szaboger
-                </div>
-
-                <p style="margin-top: 20px;"><b>Egyedi telepítés</b></p>
-                <p>Ha a telepítés során a "root login" kérdésre <b>nem</b>mel válaszolsz, a `sudo` automatikusan beállításra kerül.</p>
-            </div>
-
-            <div class="section">
-                <h2>Bejelentkezéskezelő beállítása</h2>
-                <p>Ha utólag szeretnéd módosítani a bejelentkezéskezelőt (display manager), használd a következő parancsok egyikét:</p>
-                
-                <ul style="margin-top: 10px;">
-                    <li><div class="code">sudo dpkg-reconfigure gdm</div> (Gnome 3)</li>
-                    <li><div class="code">sudo dpkg-reconfigure lightdm</div> (XFCE, Lxqt…)</li>
-                    <li><div class="code">sudo dpkg-reconfigure kdm</div> (KDE 4, 5)</li>
-                </ul>
-            </div>
-        </main>
-        
-        <footer style="margin-top: 30px; padding-top: 15px; border-top: 1px solid #e5e7eb; text-align: center; font-size: 0.8em; color: #9ca3af;">
-            A telepítési útmutató a Debian projekt dokumentációi alapján készült.
-        </footer>
-    </div>
-
-</body>
-</html>
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0//EN" "http://www.w3.org/TR/REC-html40/strict.dtd">
+<html><head><meta name="qrichtext" content="1" /><style type="text/css">
+p, li { white-space: pre-wrap; }
+</style></head><body style=" font-weight:400; font-style:normal;">
+<h1 style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><span style=" font-size:xx-large; font-weight:600;">Debian telepítési útmutató</span></h1>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">Egyszerű lépések a sikeres telepítéshez</p>
+<h2 style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><span style=" font-size:x-large; font-weight:600;">Telepítési Módok</span></h2>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><span style=" font-weight:600;">Alapértelmezett telepítés</span></p>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">A telepítés teljesen grafikus, de ha nem szeretnél teljes asztali felületet, a megfelelő ponton ne jelölj ki semmit. A grafikus felületek közül is választhatsz.</p>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><span style=" font-weight:600;">Hátránya:</span></p>
+<ul style="margin-top: 0px; margin-bottom: 0px; margin-left: 0px; margin-right: 0px; -qt-list-indent: 1;"><li style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">Később kézzel kell beállítanod a sudo jogosultságot.</li></ul>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">sudo usermod -aG sudo szaboger</span></p>
+<p style="-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><br /></p>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><span style=" font-weight:600;">Egyedi telepítés</span></p>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">Ha a telepítés során a &quot;root login&quot; kérdésre <span style=" font-weight:600;">nem</span>mel válaszolsz, a sudo automatikusan beállításra kerül.</p>
+<h2 style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><span style=" font-size:x-large; font-weight:600;">Bejelentkezéskezelő beállítása</span></h2>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">Ha utólag szeretnéd módosítani a bejelentkezéskezelőt (display manager), használd a következő parancsok egyikét:</p>
+<ul style="margin-top: 0px; margin-bottom: 0px; margin-left: 0px; margin-right: 0px; -qt-list-indent: 1;"><li style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">sudo dpkg-reconfigure gdm (Gnome 3)</li>
+<li style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">sudo dpkg-reconfigure lightdm (XFCE, Lxqt…)</li>
+<li style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">sudo dpkg-reconfigure kdm (KDE 4, 5)</li></ul>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">A telepítési útmutató a Debian projekt dokumentációi alapján készült.</p></body></html>

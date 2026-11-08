@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="UTF-8">
+        <title>Harry Potter és a Bölcsek köve</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <style>
+            body {
+                font-family: sans-serif;
+                font-size: 15px;
+                line-height: 1.5;
+                margin: 20px;
+                background-color: #ffffff;
+                color: #333333;
+            }
+            h1 {
+                font-size: 30px;
+                text-align: center;
+                margin-bottom: 20px;
+            }
+            h2 {
+                font-size: 18px;
+                font-weight: bold;
+                margin-top: 40px;
+            }
+            h3 {
+                font-size: 16px;
+                font-weight: bold;
+                margin-top: 20px;
+            }
+            p {
+                margin-bottom: 15px;
+            }
+            ul, ol {
+                margin-left: 20px;
+                margin-bottom: 15px;
+            }
+            li {
+                margin-bottom: 5px;
+            }
+        </style>
+    </head>
+    <body>
+        <h1>Harry Potter és a Bölcsek köve - wine</h1>
+        <p>A Harry Potter 1 a te esetedben a következő beállítások kombinációjával működik stabilan és teljes képernyőn:</p>
+
+        <h2>Rendszerkövetelmények</h2>
+        <ul>
+            <li>Rendszer: Ubuntu 24.04 LTS (Xorg-on)</li>
+            <li>Wine Prefix: Alapértelmezett (~/.wine)</li>
+            <li>Wine Verzió: Alapértelmezett (ami az Ubuntu tárolóiból jött)</li>
+        </ul>
+
+        <h2>Beállítások</h2>
+        <h3>winecfg beállítások</h3>
+        <p>A winecfg-ben a következőket kell beállítanod:</p>
+        <ul>
+            <li>Windows verzió: **Windows XP**</li>
+            <li>Grafika fül:
+                <ul>
+                    <li>Virtuális asztal emulálása (Emulate a virtual desktop): Kikapcsolva.</li>
+                    <li>Ablakkezelő engedélyezése az ablakok díszítésére (Allow the window manager to decorate the windows): Bekapcsolva.</li>
+                </ul>
+            </li>
+            <li>Függvénykönyvtárak (Libraries) fül:
+                <ul>
+                    <li>A d3dx9_24 és d3dx9_43 könyvtárakat állítsd **natív (native)** módra.</li>
+                </ul>
+            </li>
+        </ul>
+
+        <h3>regedit beállítás</h3>
+        <p>A `wine regedit` paranccsal elérhető beállítások:</p>
+        <ul>
+            <li>A `HKEY_CURRENT_USER\Software\Wine\Direct3D` alatt:
+                <ul>
+                    <li>Hozd létre a `DirectDrawRenderer` nevű karakterlánc (string) értéket, és add meg neki az `opengl` értéket.</li>
+                </ul>
+            </li>
+        </ul>
+        <p>Ez egy klasszikus és gyakran alkalmazott beállítási kombináció a régi DirectX 8/9-es játékokhoz Wine alatt. Most már tudod, mit kell keresni és beállítani, ha hasonló problémával találkozol!</p>
+
+        <h2>Összegzés a Harry Potter 1 Sikeréhez</h2>
+        <p>A kulcsfontosságú beállítások, amikkel a Harry Potter 1 most stabilan, teljes képernyőn fut az Ubuntu 24.04 LTS (Xorg-on) rendszeren, a következők:</p>
+        <ul>
+            <li>**Rendszer:** Ubuntu 24.04 LTS (fontos, hogy Xorg grafikus szerveren fusson).</li>
+            <li>**Wine Prefix:** Az alapértelmezett Wine prefix (`~/.wine`).</li>
+            <li>**Wine Verzió:** Az Ubuntu tárolóiból telepített alapértelmezett Wine verzió.</li>
+            <li>**winecfg beállítások** (a .wine prefixhez):
+                <ul>
+                    <li>Windows verzió: Windows XP.</li>
+                    <li>Grafika fül:
+                        <ul>
+                            <li>Emulate a virtual desktop (Virtuális asztal emulálása): Kikapcsolva.</li>
+                            <li>Allow the window manager to decorate the windows (Ablakkezelő engedélyezése az ablakok díszítésére): Bekapcsolva.</li>
+                            <li>Allow the window manager to control the windows (Ablakkezelő engedélyezése az ablakok vezérlésére): Bekapcsolva.</li>
+                        </ul>
+                    </li>
+                    <li>Függvénykönyvtárak (Libraries fül):
+                        <ul>
+                            <li>d3dx9_24 - d3dx9_43: Beállítva natív (native) módra.</li>
+                            <li>ddraw, dinput, directplay: Nincsenek felülírva (azaz a beépített (builtin) Wine verziókat használják).</li>
+                        </ul>
+                    </li>
+                </ul>
+            </li>
+            <li>**regedit beállítás** (`wine regedit` paranccsal elérhető, a `~/.wine` prefixben):
+                <ul>
+                    <li>A `HKEY_CURRENT_USER\Software\Wine\Direct3D` kulcs alatt:
+                        <ul>
+                            <li>Hozd létre (ha nincs) vagy módosítsd a `DirectDrawRenderer` nevű Karakterlánc érték-et, és állítsd az értékét `opengl`-re.</li>
+                        </ul>
+                    </li>
+                </ul>
+            </li>
+        </ul>
+
+        <h2>Mire figyelj újratelepítés esetén?</h2>
+        <p>Ha egyszer a nulláról kell kezdened (például újratelepíted az Ubuntu-t, vagy törlöd a Wine prefixet), akkor a fenti lépések pontos betartásával (különösen a winetricks parancsok futtatásával a d3dx9_xx telepítéséhez, majd a regedit módosítással a DirectDrawRenderer-hez) újra működőképessé teheted a játékot.</p>
+    </body>
+</html>

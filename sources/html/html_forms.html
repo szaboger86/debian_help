@@ -1,134 +1,33 @@
-<!DOCTYPE html>
-<html lang="hu">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HTML Űrlapok</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background-color: #f3f4f6;
-            color: #374151;
-            padding: 20px;
-            line-height: 1.6;
-        }
-        h1 {
-            color: #1d4ed8;
-            text-align: center;
-            font-size: 2.5em;
-            margin-bottom: 20px;
-        }
-        h2 {
-            color: #1d4ed8;
-            font-size: 1.8em;
-            margin-top: 30px;
-            border-bottom: 2px solid #d1d5db;
-            padding-bottom: 5px;
-        }
-        .code-container {
-            background-color: #e5e7eb;
-            color: #1f2937;
-            padding: 15px;
-            border-radius: 8px;
-            margin: 10px 0;
-            overflow-x: auto;
-            text-align: left;
-        }
-        pre {
-            margin: 0;
-            white-space: pre-wrap;
-            word-wrap: break-word;
-            font-family: monospace;
-            background-color: transparent;
-            color: #1f2937;
-        }
-        .form-example {
-            background-color: #fff;
-            padding: 20px;
-            border-radius: 8px;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-            margin-top: 20px;
-            max-width: 400px;
-            margin-left: auto;
-            margin-right: auto;
-        }
-        .form-example label {
-            display: block;
-            margin-bottom: 5px;
-            font-weight: bold;
-        }
-        .form-example input[type="text"],
-        .form-example input[type="password"] {
-            width: 95%;
-            padding: 8px;
-            margin-bottom: 15px;
-            border: 1px solid #d1d5db;
-            border-radius: 4px;
-        }
-        .form-example button {
-            background-color: #1d4ed8;
-            color: white;
-            padding: 10px 15px;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            width: 100%;
-            font-size: 1em;
-        }
-        .form-example button:hover {
-            background-color: #2563eb;
-        }
-    </style>
-</head>
-<body>
-
-    <header>
-        <h1>HTML Űrlapok</h1>
-    </header>
-
-    <main>
-        <h2>Alapvető űrlap elemek</h2>
-
-        <div class="code-container">
-            <h3>Az <code>&lt;form&gt;</code>, <code>&lt;input&gt;</code> és <code>&lt;label&gt;</code> tag-ek</h3>
-            <p>A webes űrlapok adatgyűjtésre szolgálnak. A <code>&lt;form&gt;</code> tag egy konténer az űrlap elemei számára. Az <code>&lt;input&gt;</code> tag a beviteli mező, a <code>&lt;label&gt;</code> pedig a hozzátartozó címke.</p>
-            <pre><code>&lt;form&gt;
-  &lt;label for="username"&gt;Felhasználónév:&lt;/label&gt;
-  &lt;input type="text" id="username" name="username"&gt;
-  
-  &lt;label for="password"&gt;Jelszó:&lt;/label&gt;
-  &lt;input type="password" id="password" name="password"&gt;
-  
-  &lt;button type="submit"&gt;Küldés&lt;/button&gt;
-&lt;/form&gt;</code></pre>
-        </div>
-
-        <div class="code-container">
-            <h3>Az <code>type</code> attribútum</h3>
-            <p>Az <code>&lt;input&gt;</code> tag sokoldalúsága a <code>type</code> attribútumából fakad. Ez határozza meg, hogy a beviteli mező hogyan viselkedjen (pl. szöveges mező, jelszómező, gomb).</p>
-            <pre><code>&lt;!-- Szöveges beviteli mező --&gt;
-&lt;input type="text"&gt;
-
-&lt;!-- Jelszó mező (a karakterek elrejtve jelennek meg) --&gt;
-&lt;input type="password"&gt;
-
-&lt;!-- Gomb --&gt;
-&lt;input type="submit"&gt;</code></pre>
-        </div>
-        
-        <div class="form-example">
-            <h2>Példa: Belépő űrlap</h2>
-            <form>
-              <label for="user-name">Felhasználónév:</label>
-              <input type="text" id="user-name" name="user-name">
-              
-              <label for="pass-word">Jelszó:</label>
-              <input type="password" id="pass-word" name="pass-word">
-              
-              <button type="submit">Belépés</button>
-            </form>
-        </div>
-
-    </main>
-</body>
-</html>
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0//EN" "http://www.w3.org/TR/REC-html40/strict.dtd">
+<html><head><meta name="qrichtext" content="1" /><style type="text/css">
+p, li { white-space: pre-wrap; }
+</style></head><body style=" font-weight:400; font-style:normal;">
+<h1 style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><span style=" font-size:xx-large; font-weight:600;">HTML Űrlapok</span></h1>
+<h2 style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><span style=" font-size:x-large; font-weight:600;">Alapvető űrlap elemek</span></h2>
+<h3 style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><span style=" font-size:large; font-weight:600;">Az </span>&lt;form&gt;, &lt;input&gt; és &lt;label&gt; tag-ek</h3>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">A webes űrlapok adatgyűjtésre szolgálnak. A &lt;form&gt; tag egy konténer az űrlap elemei számára. Az &lt;input&gt; tag a beviteli mező, a &lt;label&gt; pedig a hozzátartozó címke.</p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">&lt;form&gt;</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">  &lt;label for=&quot;username&quot;&gt;Felhasználónév:&lt;/label&gt;</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">  &lt;input type=&quot;text&quot; id=&quot;username&quot; name=&quot;username&quot;&gt;</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">  </span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">  &lt;label for=&quot;password&quot;&gt;Jelszó:&lt;/label&gt;</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">  &lt;input type=&quot;password&quot; id=&quot;password&quot; name=&quot;password&quot;&gt;</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">  </span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">  &lt;button type=&quot;submit&quot;&gt;Küldés&lt;/button&gt;</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">&lt;/form&gt;</span></p>
+<p style="-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><br /></p>
+<h3 style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><span style=" font-size:large; font-weight:600;">Az </span>type attribútum</h3>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">Az &lt;input&gt; tag sokoldalúsága a type attribútumából fakad. Ez határozza meg, hogy a beviteli mező hogyan viselkedjen (pl. szöveges mező, jelszómező, gomb).</p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">&lt;!-- Szöveges beviteli mező --&gt;</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">&lt;input type=&quot;text&quot;&gt;</span></p>
+<p style="-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><br /></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">&lt;!-- Jelszó mező (a karakterek elrejtve jelennek meg) --&gt;</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">&lt;input type=&quot;password&quot;&gt;</span></p>
+<p style="-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><br /></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">&lt;!-- Gomb --&gt;</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">&lt;input type=&quot;submit&quot;&gt;</span></p>
+<p style="-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><br /></p>
+<h2 style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><span style=" font-size:x-large; font-weight:600;">Példa: Belépő űrlap</span></h2>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">Felhasználónév:</p>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">Jelszó:</p>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">Belépés</p></body></html>

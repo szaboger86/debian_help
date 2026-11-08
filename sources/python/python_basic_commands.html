@@ -1,228 +1,107 @@
-<!DOCTYPE html>
-<html lang="hu">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Python alapparancsok</title>
-
-    <style>
-    /*Teljes dokumentumra érvényes (ha nem adsz meg stílust, vagy 
-        formázást )*/
-    body {
-        font-family: Arial, sans-serif;
-        background-color: #f3f4f6;
-        color: #374151;
-        padding: 20px;
-        line-height: 1.6;
-    }
-    /*Főcím*/
-    h1 {
-        color: #1d4ed8;
-        text-align: center;
-        font-size: 2em;
-        margin-bottom: 10px;
-    }
-    /*Bekezdés cím */
-    h2 {
-        color: #374151;
-        font-size: 14px;
-        margin-top: 15px;
-        margin-bottom: 15px;
-    }
-    /*Középre igazított szöveg*/
-    p {
-        text-align: center;
-        color: #6b7280;
-        font-size: 18px;
-        margin: 0; /* A <p> tag alapértelmezett margójának eltávolítása */
-        padding: 0;
-    }
-    .code-container {
-        background-color: #2d2d2d;
-        color: #f8f8f2;
-        padding: 15px;
-        border-radius: 8px;
-        overflow-x: auto;
-        text-align: left;
-        margin: 10px 0; /* Kisebb margó a konténernek */
-    }
-    .code-container h3, .code-container p, .code-container ul {
-        text-align: left;
-    }
-    h4 {
-        margin-top: 20px;
-        margin-bottom: 10px;
-        font-size: 16px;
-    }
-    pre {
-        margin: 0;
-        white-space: pre-wrap;
-        word-wrap: break-word;
-        font-family: monospace;
-        background-color: #2d2d2d;
-        color: #f8f8f2;
-    }
-    ul {
-        text-align: left;
-        padding-left: 20px;
-        margin-bottom: 10px;
-    }
-    li {
-        margin-bottom: 5px; /* Kisebb térköz a listaelemek között */
-    }
-    .highlight-section {
-        background-color: #e5e7eb;
-        padding: 15px;
-        border-radius: 8px;
-        margin: 15px 0;
-        color: #374151; /* A szöveg színe a háttéren */
-    }
-    .highlight-section p, .highlight-section h4 {
-        text-align: left;
-        margin: 0;
-    }
-    </style>
-</head>
-<body>
-    <header>
-        <h1>Python alapparancsok</h1>
-    </header>
-    <main>
-        <h2>Ezen az oldalon ismerheted meg a Python nyelv alapparancsait.</h2>
-
-        <div class="code-container">
-            <h3><code>print()</code></h3>
-            <p>A <code>print()</code> parancs a képernyőre ír ki szöveget vagy változók értékét. Ez a parancs elengedhetetlen a program teszteléséhez és a felhasználóval való kommunikációhoz.</p>
-            <pre><code>print("Szia, világ!")
-nev = "Géza"
-print(f"Szia, {nev}!")</code></pre>
-        </div>
-
-        <div class="code-container">
-            <h3><code>class</code></h3>
-            <p>A <code>class</code> (osztály) egy sablon, amivel objektumokat hozhatsz létre. Egy osztályban a változókat (tulajdonságokat) és a függvényeket (metódusokat) együtt tudod tárolni. A programunkban a fő ablakot is egy <code>class</code>-ként definiáltuk.</p>
-            <pre><code>class ProgramAblak:
-    def __init__(self):
-        self.cim = "Szia, világ!"
-    
-    def megjelenit(self):
-        print(self.cim)</code></pre>
-        </div>
-
-        <div class="code-container">
-            <h3><code>def</code></h3>
-            <p>A <code>def</code> kulcsszóval hozhatsz létre egy függvényt (vagy metódust, ha egy osztályon belül van). A függvények újra felhasználható kódrészek, amiket később a nevükkel hívhatsz meg.</p>
-            <pre><code>def osszead(a, b):
-    return a + b
-
-osszeg = osszead(5, 3)
-print(osszeg)  # 8-at fog kiírni</code></pre>
-        </div>
-        
-        <div class="code-container">
-            <h3><code>if</code> és <code>else</code></h3>
-            <p>Az <code>if</code> és az <code>else</code> kulcsszavakkal döntéseket hozhatsz a programodban. Az <code>if</code> blokk csak akkor fut le, ha a feltétel igaz. Az <code>else</code> blokk akkor, ha az <code>if</code> feltétele hamis.</p>
-            <pre><code>szam = 10
-if szam > 5:
-    print("A szám nagyobb, mint 5.")
-else:
-    print("A szám kisebb, mint 5.")</code></pre>
-        </div>
-
-        <div class="code-container">
-            <h3><code>try</code> és <code>except</code></h3>
-            <p>A <code>try</code> és <code>except</code> blokkok a hibakezelésre szolgálnak. A <code>try</code>-ba teszed azt a kódot, ami hibát okozhat, az <code>except</code> blokk pedig akkor fut le, ha hiba történik.</p>
-            <pre><code>try:
-    print(10 / 0)
-except ZeroDivisionError:
-    print("Hiba: Nullával nem lehet osztani!")</code></pre>
-        </div>
-
-        <div class="code-container">
-            <h3><code>pass</code></h3>
-            <p>A <code>pass</code> egy "semmittevő" parancs. Akkor használják, ha a programnak szintaktikailag szüksége van egy blokkra (pl. egy <code>if</code> vagy <code>def</code> után), de még nem akarunk bele kódot írni. Ez egyfajta helykitöltő.</p>
-            <pre><code>def majd_megcsinalom():
-    pass
-
-if a == b:
-    pass
-else:
-    print("Nem egyenlőek")</code></pre>
-        </div>
-
-        <div class="code-container">
-            <h3><code>with</code></h3>
-            <p>A <code>with</code> utasítás segít a fájlokkal való munkában. Biztosítja, hogy a fájl automatikusan bezáródjon, miután végeztél vele, még akkor is, ha hiba történik.</p>
-            <pre><code>with open("fajl.txt", "r") as f:
-    tartalom = f.read()
-    print(tartalom)</code></pre>
-        </div>
-
-        <div class="code-container">
-            <h3>Webes és grafikus felület elemei</h3>
-            <p>Ezek az elemek a programod grafikus felületéért felelnek, a PyQt5 könyvtárból származnak, nem a Python alap parancsai.</p>
-            <ul>
-                <li><strong><p><code>QApplication</code>:</strong> Ez hozza létre a teljes grafikus alkalmazást. Minden PyQt programnak ezzel kell kezdődnie.</p></li>
-                <li><strong><p><code>QMessageBox</code>:</strong> Ezzel a parancssal tudsz felugró ablakokat megjeleníteni, amik a felhasználóval kommunikálnak (pl. figyelmeztetés, hibaüzenet).</p></li>
-                <li><strong><p><code>Exception</code>:</strong> Ez egy általános hibaosztály a Pythonban. A <code>try/except</code> blokkoknál ezzel tudsz lekezelni mindenféle hibát.</p></li>
-            </ul>
-        </div>
-        
-        <h2>Hibakeresés</h2>
-        <div class="code-container">
-            <h3>A vessző esete</h3>
-            <p>Ahogy tapasztaltad is, egy apró hiba, mint a hiányzó vessző, sok hibát okozhat. Ennek oka, hogy a Python listáit és szótárait (amilyen a menüstruktúrád is) vesszővel kell tagolni. Ha egy vessző hiányzik, a program nem tudja, hol ér véget az egyik elem és hol kezdődik a következő, ezért hibás kódot jelez.</p>
-            <p>A hibajelzések sokszor a hiba utáni sorra vonatkoznak, ami félrevezető lehet. A legjobb módszer ilyenkor a következő:</p>
-            <ul>
-                <li>Nézd meg a hibajelzésben szereplő sort.</li>
-                <li>Ha a sorban minden rendben van, nézd meg az előtte lévő sort is.</li>
-                <li>Gyakran egy hiányzó zárójel, vagy egy hiányzó vessző az oka a hibának.</li>
-            </ul>
-            <p>Ez egy nagyon fontos tanulság, amit minden programozónak meg kell tanulnia!</p>
-        </div>
-        
-        <div class="code-container">
-            <h3>Nyelvi szabályok: Behúzás, vessző használat, elválasztás</h3>
-            <p>A Python nagyon szigorú a formázási szabályokkal kapcsolatban. A kódnak nem csak helyesnek kell lennie, de olvashatónak is. Ha figyelmet fordítasz a következőkre, elkerülheted a leggyakoribb szintaktikai hibákat.</p>
-
-            <div class="highlight-section">
-                <h4>Behúzás (Indentation)</h4>
-                <p>A Pythonban a behúzás nem csak a szépségért van, hanem a kódblokkokat is kijelöli. Minden kódblokknak, ami egy `:` után következik (pl. egy <code>if</code>, <code>for</code>, <code>def</code>, vagy <code>class</code> után) azonos behúzással kell kezdődnie. A standard egy behúzásra **négy szóköz** használata.</p>
-                <pre><code># Helyes behúzás
-if szam > 5:
-    print("A szám nagyobb, mint 5.")
-    print("Szia.") # Ez a sor is az if blokk része
-
-# Helytelen behúzás (SyntaxError-t okoz)
-if szam > 5:
-    print("A szám nagyobb, mint 5.")
-        print("Szia.")</code></pre>
-            </div>
-            
-            <div class="highlight-section">
-                <h4>Vessző használat (Comma Usage)</h4>
-                <p>A vesszők elválasztják a listák, szótárak, és függvények elemeit. Fontos, hogy ne hagyd ki a vesszőt, ahol szükség van rá, mert ez szintaktikai hibát okoz.</p>
-                <pre><code># Helyes vesszőhasználat listákban és szótárakban
-lista = [1, 2, 3]
-szotar = {"nev": "Géza", "kor": 30}
-
-# Helytelen vesszőhasználat (SyntaxError-t okoz)
-lista = [1 2 3]
-szotar = {"nev": "Géza" "kor": 30}</code></pre>
-            </div>
-
-            <div class="highlight-section">
-                <h4>Elválasztás (Spacing)</h4>
-                <p>A szóközök helyes használata javítja a kód olvashatóságát. Javasolt szóközöket használni az operátorok körül (<code>=</code>, <code>+</code>, <code>-</code>, stb.), és a függvényhívásoknál is.</p>
-                <pre><code># Helyes elválasztás
-szam = 10
-osszeg = szam + 5
-
-# Kevésbé olvasható
-szam=10
-osszeg=szam+5</code></pre>
-            </div>
-        </div>
-    </main>
-</body>
-</html>
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0//EN" "http://www.w3.org/TR/REC-html40/strict.dtd">
+<html><head><meta name="qrichtext" content="1" /><style type="text/css">
+p, li { white-space: pre-wrap; }
+</style></head><body style=" font-weight:400; font-style:normal;">
+<h1 style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><span style=" font-size:xx-large; font-weight:600;">Python alapparancsok</span></h1>
+<h2 style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><span style=" font-size:x-large; font-weight:600;">Ezen az oldalon ismerheted meg a Python nyelv alapparancsait.</span></h2>
+<h3 style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">print()</h3>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">A print() parancs a képernyőre ír ki szöveget vagy változók értékét. Ez a parancs elengedhetetlen a program teszteléséhez és a felhasználóval való kommunikációhoz.</p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">print(&quot;Szia, világ!&quot;)</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">nev = &quot;Géza&quot;</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">print(f&quot;Szia, {nev}!&quot;)</span></p>
+<p style="-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><br /></p>
+<h3 style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">class</h3>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">A class (osztály) egy sablon, amivel objektumokat hozhatsz létre. Egy osztályban a változókat (tulajdonságokat) és a függvényeket (metódusokat) együtt tudod tárolni. A programunkban a fő ablakot is egy class-ként definiáltuk.</p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">class ProgramAblak:</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">    def __init__(self):</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">        self.cim = &quot;Szia, világ!&quot;</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">    </span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">    def megjelenit(self):</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">        print(self.cim)</span></p>
+<p style="-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><br /></p>
+<h3 style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">def</h3>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">A def kulcsszóval hozhatsz létre egy függvényt (vagy metódust, ha egy osztályon belül van). A függvények újra felhasználható kódrészek, amiket később a nevükkel hívhatsz meg.</p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">def osszead(a, b):</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">    return a + b</span></p>
+<p style="-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><br /></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">osszeg = osszead(5, 3)</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">print(osszeg)  # 8-at fog kiírni</span></p>
+<p style="-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><br /></p>
+<h3 style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">if és else</h3>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">Az if és az else kulcsszavakkal döntéseket hozhatsz a programodban. Az if blokk csak akkor fut le, ha a feltétel igaz. Az else blokk akkor, ha az if feltétele hamis.</p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">szam = 10</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">if szam &gt; 5:</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">    print(&quot;A szám nagyobb, mint 5.&quot;)</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">else:</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">    print(&quot;A szám kisebb, mint 5.&quot;)</span></p>
+<p style="-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><br /></p>
+<h3 style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">try és except</h3>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">A try és except blokkok a hibakezelésre szolgálnak. A try-ba teszed azt a kódot, ami hibát okozhat, az except blokk pedig akkor fut le, ha hiba történik.</p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">try:</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">    print(10 / 0)</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">except ZeroDivisionError:</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">    print(&quot;Hiba: Nullával nem lehet osztani!&quot;)</span></p>
+<p style="-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><br /></p>
+<h3 style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">pass</h3>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">A pass egy &quot;semmittevő&quot; parancs. Akkor használják, ha a programnak szintaktikailag szüksége van egy blokkra (pl. egy if vagy def után), de még nem akarunk bele kódot írni. Ez egyfajta helykitöltő.</p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">def majd_megcsinalom():</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">    pass</span></p>
+<p style="-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><br /></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">if a == b:</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">    pass</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">else:</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">    print(&quot;Nem egyenlőek&quot;)</span></p>
+<p style="-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><br /></p>
+<h3 style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">with</h3>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">A with utasítás segít a fájlokkal való munkában. Biztosítja, hogy a fájl automatikusan bezáródjon, miután végeztél vele, még akkor is, ha hiba történik.</p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">with open(&quot;fajl.txt&quot;, &quot;r&quot;) as f:</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">    tartalom = f.read()</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">    print(tartalom)</span></p>
+<p style="-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><br /></p>
+<h3 style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><span style=" font-size:large; font-weight:600;">Webes és grafikus felület elemei</span></h3>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">Ezek az elemek a programod grafikus felületéért felelnek, a PyQt5 könyvtárból származnak, nem a Python alap parancsai.</p>
+<ul style="margin-top: 0px; margin-bottom: 0px; margin-left: 0px; margin-right: 0px; -qt-list-indent: 1;"><li style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">QApplication<span style=" font-weight:600;">:</span> Ez hozza létre a teljes grafikus alkalmazást. Minden PyQt programnak ezzel kell kezdődnie.</li>
+<li style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">QMessageBox<span style=" font-weight:600;">:</span> Ezzel a parancssal tudsz felugró ablakokat megjeleníteni, amik a felhasználóval kommunikálnak (pl. figyelmeztetés, hibaüzenet).</li>
+<li style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">Exception<span style=" font-weight:600;">:</span> Ez egy általános hibaosztály a Pythonban. A try/except blokkoknál ezzel tudsz lekezelni mindenféle hibát.</li></ul>
+<h2 style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><span style=" font-size:x-large; font-weight:600;">Hibakeresés</span></h2>
+<h3 style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><span style=" font-size:large; font-weight:600;">A vessző esete</span></h3>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">Ahogy tapasztaltad is, egy apró hiba, mint a hiányzó vessző, sok hibát okozhat. Ennek oka, hogy a Python listáit és szótárait (amilyen a menüstruktúrád is) vesszővel kell tagolni. Ha egy vessző hiányzik, a program nem tudja, hol ér véget az egyik elem és hol kezdődik a következő, ezért hibás kódot jelez.</p>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">A hibajelzések sokszor a hiba utáni sorra vonatkoznak, ami félrevezető lehet. A legjobb módszer ilyenkor a következő:</p>
+<ul style="margin-top: 0px; margin-bottom: 0px; margin-left: 0px; margin-right: 0px; -qt-list-indent: 1;"><li style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">Nézd meg a hibajelzésben szereplő sort.</li>
+<li style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">Ha a sorban minden rendben van, nézd meg az előtte lévő sort is.</li>
+<li style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">Gyakran egy hiányzó zárójel, vagy egy hiányzó vessző az oka a hibának.</li></ul>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">Ez egy nagyon fontos tanulság, amit minden programozónak meg kell tanulnia!</p>
+<h3 style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><span style=" font-size:large; font-weight:600;">Nyelvi szabályok: Behúzás, vessző használat, elválasztás</span></h3>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">A Python nagyon szigorú a formázási szabályokkal kapcsolatban. A kódnak nem csak helyesnek kell lennie, de olvashatónak is. Ha figyelmet fordítasz a következőkre, elkerülheted a leggyakoribb szintaktikai hibákat.</p>
+<h4 style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><span style=" font-size:medium; font-weight:600;">Behúzás (Indentation)</span></h4>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">A Pythonban a behúzás nem csak a szépségért van, hanem a kódblokkokat is kijelöli. Minden kódblokknak, ami egy : után következik (pl. egy if, for, def, vagy class után) azonos behúzással kell kezdődnie. A standard egy behúzásra <span style=" font-weight:600;">négy szóköz</span> használata.</p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';"># Helyes behúzás</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">if szam &gt; 5:</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">    print(&quot;A szám nagyobb, mint 5.&quot;)</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">    print(&quot;Szia.&quot;) # Ez a sor is az if blokk része</span></p>
+<p style="-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><br /></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';"># Helytelen behúzás (SyntaxError-t okoz)</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">if szam &gt; 5:</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">    print(&quot;A szám nagyobb, mint 5.&quot;)</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">        print(&quot;Szia.&quot;)</span></p>
+<p style="-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><br /></p>
+<h4 style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><span style=" font-size:medium; font-weight:600;">Vessző használat (Comma Usage)</span></h4>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">A vesszők elválasztják a listák, szótárak, és függvények elemeit. Fontos, hogy ne hagyd ki a vesszőt, ahol szükség van rá, mert ez szintaktikai hibát okoz.</p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';"># Helyes vesszőhasználat listákban és szótárakban</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">lista = [1, 2, 3]</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">szotar = {&quot;nev&quot;: &quot;Géza&quot;, &quot;kor&quot;: 30}</span></p>
+<p style="-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><br /></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';"># Helytelen vesszőhasználat (SyntaxError-t okoz)</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">lista = [1 2 3]</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">szotar = {&quot;nev&quot;: &quot;Géza&quot; &quot;kor&quot;: 30}</span></p>
+<p style="-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><br /></p>
+<h4 style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;"><span style=" font-size:medium; font-weight:600;">Elválasztás (Spacing)</span></h4>
+<p style=" margin-top:8px; margin-bottom:8px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;">A szóközök helyes használata javítja a kód olvashatóságát. Javasolt szóközöket használni az operátorok körül (=, +, -, stb.), és a függvényhívásoknál is.</p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';"># Helyes elválasztás</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">szam = 10</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">osszeg = szam + 5</span></p>
+<p style="-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><br /></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';"># Kevésbé olvasható</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">szam=10</span></p>
+<p style=" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><span style=" font-family:'Monospace';">osszeg=szam+5</span></p>
+<p style="-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px; background-color:rgba(128,128,128,0.188235);"><br /></p></body></html>
