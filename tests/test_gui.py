@@ -1177,3 +1177,18 @@ class TestTheme(GuiTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PreviewTitleTests(GuiTestCase):
+    def test_preview_channel_in_title(self):
+        info = {"version": "0.1.0", "channel": "preview", "branch": "preview", "commit": None, "date": None}
+        with mock.patch("sugo.main_window.build_info", return_value=info):
+            self.win._update_title()
+        self.assertIn("(Előzetes)", self.win.windowTitle())
+
+    def test_other_channels_have_no_marker(self):
+        for channel in ("stable", "dev"):
+            info = {"version": "0.1.0", "channel": channel, "branch": None, "commit": None, "date": None}
+            with mock.patch("sugo.main_window.build_info", return_value=info):
+                self.win._update_title()
+            self.assertNotIn("Előzetes", self.win.windowTitle())

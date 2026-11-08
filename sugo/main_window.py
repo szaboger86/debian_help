@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
 )
 
 from .about import about_html
+from .build_info import build_info
 from .config import APP_NAME
 from .dialogs import HistoryDialog, TrashDialog
 from .document_view import DocumentView
@@ -100,7 +101,8 @@ class MainWindow(QMainWindow):
         file, unsynced = self.store.sync_state()
         label = Path(file).name if file else "nincs fájlhoz kötve"
         suffix = " – nem mentett változásokkal" if unsynced else ""
-        self.setWindowTitle(f"{APP_NAME} – {label}{suffix}")
+        channel = " (Előzetes)" if build_info()["channel"] == "preview" else ""
+        self.setWindowTitle(f"{APP_NAME}{channel} – {label}{suffix}")
 
     @staticmethod
     def _close_store(store: Store) -> None:
