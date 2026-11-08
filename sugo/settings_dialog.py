@@ -1,4 +1,4 @@
-"""Beállítások ablak. Kategóriák: Megjelenés (téma, eszköztár stílusa) és Általános (kezdőoldal).
+"""Beállítások ablak. Kategóriák: Megjelenés (téma, eszköztár stílusa), Általános (kezdőoldal) és Naplózás (naplózási szint).
 A tálcaikon, a háttérben futás és a gyorskereső később kerül az Általánosba."""
 from __future__ import annotations
 
@@ -41,6 +41,7 @@ class SettingsDialog(QDialog):
 
         self._add_category("Megjelenés", self._build_appearance_page())
         self._add_category("Általános", self._build_general_page())
+        self._add_category("Naplózás", self._build_logging_page())
         self.categories.currentRowChanged.connect(self.pages.setCurrentIndex)
         self.categories.setCurrentRow(0)
 
@@ -100,7 +101,19 @@ class SettingsDialog(QDialog):
         self.collapse_box.toggled.connect(
             lambda on: QSettings().setValue("ui/collapse_tree_on_home", on))
         form.addRow(self.collapse_box)
+        return page
 
+    def _on_theme_chosen(self, index: int) -> None:
+        self.theme_changed.emit(self.theme_box.itemData(index))
+
+    def _on_toolbar_chosen(self, index: int) -> None:
+        self.toolbar_mode_changed.emit(self.toolbar_box.itemData(index))
+
+    def _build_logging_page(self) -> QWidget:
+        """Naplózás: a szint most itt állítható; ide kerülhet később minden további naplózási beállítás."""
+        page = QWidget(self)
+        form = QFormLayout(page)
+        form.setLabelAlignment(Qt.AlignRight)
         self.log_level_box = QComboBox(page)
         for name, (_value, label) in app_logging.LEVELS.items():
             self.log_level_box.addItem(label, name)
@@ -113,10 +126,11 @@ class SettingsDialog(QDialog):
         label = QLabel("Naplózási szint:", page)
         label.setToolTip(self.log_level_box.toolTip())
         form.addRow(label, self.log_level_box)
+
+        path_label = QLabel(str(app_logging.log_file()), page)
+        path_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        path_label.setWordWrap(True)
+        path_label.setToolTip("A naplófájl helye. A tartalma a Súgó → Alkalmazásnapló ablakban nézhető meg.")
+        self.log_path_label = path_label
+        form.addRow(QLabel("Naplófájl:", page), path_label)
         return page
-
-    def _on_theme_chosen(self, index: int) -> None:
-        self.theme_changed.emit(self.theme_box.itemData(index))
-
-    def _on_toolbar_chosen(self, index: int) -> None:
-        self.toolbar_mode_changed.emit(self.toolbar_box.itemData(index))

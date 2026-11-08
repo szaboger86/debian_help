@@ -1056,13 +1056,25 @@ class TestLoggingIntegration(GuiTestCase):
         self.assertEqual(opened[0][1].store, self.win.store)
         self.assertIn("Adatbázis", opened[0][1].value_labels["A program adatbázisa"].parent().windowTitle())
 
-    def test_log_level_in_settings_general_page(self):
+    def test_log_level_has_its_own_logging_category_not_the_general_one(self):
         dialog = SettingsDialog(self.win)
+        names = [dialog.categories.item(i).text() for i in range(dialog.categories.count())]
+        logging_page = dialog.pages.widget(names.index("Naplózás"))
+        general_page = dialog.pages.widget(names.index("Általános"))
+        self.assertTrue(logging_page.isAncestorOf(dialog.log_level_box))
+        self.assertFalse(general_page.isAncestorOf(dialog.log_level_box))
+        self.assertTrue(general_page.isAncestorOf(dialog.collapse_box))
         self.assertEqual(dialog.log_level_box.currentData(), app_logging.saved_level())
         dialog.log_level_box.setCurrentIndex(dialog.log_level_box.findData("ERROR"))
         dialog.log_level_box.activated.emit(dialog.log_level_box.currentIndex())
         self.assertEqual(app_logging.current_level(), "ERROR")
+        self.assertEqual(QSettings().value("log/level"), "ERROR")
         self.assertTrue(dialog.log_level_box.toolTip().strip())
+
+    def test_logging_page_shows_log_file_path(self):
+        dialog = SettingsDialog(self.win)
+        self.assertEqual(dialog.log_path_label.text(), str(app_logging.log_file()))
+        self.assertTrue(dialog.log_path_label.toolTip().strip())
 
 
 class TestSettingsDialog(GuiTestCase):
@@ -1122,7 +1134,7 @@ class TestSettingsDialog(GuiTestCase):
     def test_general_page_has_collapse_option_and_saves_it(self):
         dialog = SettingsDialog(self.win)
         self.assertEqual([dialog.categories.item(i).text() for i in range(dialog.categories.count())],
-                         ["Megjelenés", "Általános"])
+                         ["Megjelenés", "Általános", "Naplózás"])
         self.assertTrue(dialog.collapse_box.isChecked())                          # alapból be van kapcsolva
         dialog.collapse_box.setChecked(False)
         self.assertFalse(MainWindow.collapse_on_home())
