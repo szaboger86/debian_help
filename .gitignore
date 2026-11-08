@@ -21,3 +21,6 @@ debian-sugo.desktop
 
 # Súgó-adatbázisok (a felhasználó adata, nem a programé)
 *.db
+
+# Backup fájlok
+backup/
