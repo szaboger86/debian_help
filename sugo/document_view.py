@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
 from .html_export import export_html
 from .richtext_toolbar import RichTextToolbar
 from .store import Store, StoreError, asset_url, parse_asset_url
+from .text_sizes import normalize_font_sizes
 
 log = logging.getLogger(__name__)
 
@@ -196,8 +197,15 @@ class DocumentView(QWidget):
     def start_editing(self) -> None:
         if self.edit_mode or not self.is_editable():
             return
+        # A relatív/pixeles betűméreteket (címsor-címkék, `xx-large`, `16px`) tényleges pontméretre váltjuk,
+        # hogy minden szöveg - a címsorok is - állítható legyen. A kinézet nem változik, és nem számít
+        # módosításnak (nincs "mentetlen" jelzés, nincs visszavonható lépés).
+        doc = self.browser.document()
+        changed = normalize_font_sizes(doc)
+        doc.setModified(False)
+        doc.clearUndoRedoStacks()
         self.set_edit_mode(True)
-        log.debug("Szerkesztés indul: #%s „%s”", self.node_id, self.title)
+        log.debug("Szerkesztés indul: #%s „%s” (%d betűméret rendezve)", self.node_id, self.title, changed)
         self.message.emit(f"Szerkesztés: {self.title}", 0)
 
     def cancel_editing(self) -> None:

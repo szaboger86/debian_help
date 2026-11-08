@@ -10,12 +10,17 @@ from PySide6.QtGui import (
     QTextCharFormat, QTextCursor, QTextFormat, QTextListFormat,
 )
 from PySide6.QtWidgets import (
-    QApplication, QColorDialog, QComboBox, QLabel, QMenu, QSpinBox, QTextEdit, QToolBar,
+    QApplication, QColorDialog, QComboBox, QLabel, QDoubleSpinBox, QMenu, QTextEdit, QToolBar,
     QToolButton, QVBoxLayout, QWidget,
 )
 
+from .text_sizes import (
+    clear_format_size_overrides, clear_size_overrides, effective_point_size,
+)
+
 HEADING_NAMES = ["Normál szöveg", "Cím 1", "Cím 2", "Cím 3"]
-HEADING_SCALE = {1: 1.8, 2: 1.4, 3: 1.2}
+# Előre definiált címsor-stílusok: betűméret pontban (a címsor félkövér). Utólag a méret szabadon állítható.
+HEADING_STYLES = {1: 20.0, 2: 16.0, 3: 13.0}
 
 
 def _text_icon(letter, *, bold=False, italic=False, underline=False, size=22):
@@ -76,7 +81,9 @@ class RichTextToolbar(QToolBar):
     def _build(self):
         self.heading_box = QComboBox(self)
         self.heading_box.addItems(HEADING_NAMES)
-        self.heading_box.setToolTip("Bekezdés stílusa: normál szöveg vagy 1-3. szintű cím")
+        self.heading_box.setToolTip(
+            "Bekezdés stílusa: normál szöveg vagy 1-3. szintű cím (félkövér; Cím 1: 20 pt, Cím 2: 16 pt, "
+            "Cím 3: 13 pt). A választás előre definiált méretet ad, ami utólag a Betűméret mezővel szabadon állítható.")
         self.heading_box.activated.connect(self._on_heading_chosen)
         self.addWidget(self.heading_box)
 
@@ -156,12 +163,16 @@ class RichTextToolbar(QToolBar):
         self.addSeparator()
 
         # --- Betűméret ---
-        self.size_box = QSpinBox(self)
-        self.size_box.setRange(6, 48)
+        self.size_box = QDoubleSpinBox(self)
+        self.size_box.setRange(6, 96)
+        self.size_box.setDecimals(1)
+        self.size_box.setSingleStep(1.0)
         self.size_box.setValue(11)
         self.size_box.setSuffix(" pt")
-        self.size_box.setToolTip("A kijelölt szöveg betűmérete (pt)")
-        self.size_box.setFixedWidth(80)
+        self.size_box.setToolTip(
+            "A kijelölt szöveg betűmérete (pt). Mindig a kurzornál lévő szöveg tényleges méretét mutatja; "
+            "a címsorokét is át lehet állítani.")
+        self.size_box.setFixedWidth(90)
         self.size_box.valueChanged.connect(lambda v: self._set_char_format(point_size=v))
         container = QWidget(self)
         lay = QVBoxLayout(container)
@@ -216,8 +227,12 @@ class RichTextToolbar(QToolBar):
             # sor-formátum szabályával még egyszer ráállna a teljes kijelölésre
             self._merge_into_selection(cursor.selectionStart(), cursor.selectionEnd(), fmt)
             self._refresh_char_buttons(self.target.textCursor().charFormat())
-        else:
-            self.target.mergeCurrentCharFormat(fmt)                 # a következő gépelésre vonatkozik
+        else:                                                       # a következő gépelésre vonatkozik
+            current = QTextCharFormat(self.target.currentCharFormat())
+            current.merge(fmt)
+            if point_size is not None:                              # a relatív/pixeles méret ne írja felül
+                current = clear_format_size_overrides(current)
+            self.target.setCurrentCharFormat(current)
         self.target.setFocus()
 
     def _merge_into_selection(self, start: int, end: int, fmt: QTextCharFormat) -> None:
@@ -249,8 +264,13 @@ class RichTextToolbar(QToolBar):
                 part.setPosition(hi, QTextCursor.MoveMode.KeepAnchor)
                 part.mergeCharFormat(fmt)
             if start <= b_start and end >= b_end:            # a sor teljes szövege kijelölve
-                QTextCursor(block).mergeBlockCharFormat(marker_fmt)
+                block_cursor = QTextCursor(block)
+                block_cursor.mergeBlockCharFormat(marker_fmt)
+                if fmt.hasProperty(QTextFormat.Property.FontPointSize):
+                    block_cursor.setBlockCharFormat(clear_format_size_overrides(block_cursor.blockCharFormat()))
             block = block.next()
+        if fmt.hasProperty(QTextFormat.Property.FontPointSize):
+            clear_size_overrides(doc, start, end)            # a címsor-címkék relatív mérete ne írja felül
         edit.endEditBlock()
 
     def _pick_highlight_color(self):
@@ -311,12 +331,16 @@ class RichTextToolbar(QToolBar):
             fmt = QTextCharFormat()
             if level:
                 fmt.setFontWeight(QFont.Weight.Bold)
-                fmt.setFontPointSize(base * HEADING_SCALE[level])
+                fmt.setFontPointSize(HEADING_STYLES[level])
             else:
                 fmt.setFontWeight(QFont.Weight.Normal)
                 fmt.setFontPointSize(base)
             cur.mergeCharFormat(fmt)
-            QTextCursor(block).mergeBlockCharFormat(fmt)
+            block_cursor = QTextCursor(block)
+            block_cursor.mergeBlockCharFormat(fmt)
+            end = block.position() + block.length() - 1
+            clear_size_overrides(self.target.document(), block.position(), end)
+            block_cursor.setBlockCharFormat(clear_format_size_overrides(block_cursor.blockCharFormat()))
         edit.endEditBlock()
         self.target.setFocus()
         self._refresh_block_buttons()
@@ -384,3 +408,10 @@ class RichTextToolbar(QToolBar):
 
         for w in widgets:
             w.blockSignals(False)
+
+        # a Betűméret mező a kurzornál lévő szöveg tényleges méretét mutatja (címsorokét is)
+        default = self.target.document().defaultFont().pointSizeF()
+        size = effective_point_size(fmt, default if default > 0 else 10.0)
+        self.size_box.blockSignals(True)
+        self.size_box.setValue(size)
+        self.size_box.blockSignals(False)
