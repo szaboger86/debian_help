@@ -7,8 +7,8 @@ from pathlib import Path
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from PyQt5.QtGui import QColor, QFont, QTextCharFormat, QTextCursor, QTextListFormat  # noqa: E402
-from PyQt5.QtWidgets import QApplication, QTextEdit  # noqa: E402
+from PySide6.QtGui import QColor, QFont, QTextCharFormat, QTextCursor, QTextListFormat  # noqa: E402
+from PySide6.QtWidgets import QApplication, QTextEdit  # noqa: E402
 
 app = QApplication.instance() or QApplication([])
 
@@ -38,18 +38,18 @@ class ToolbarTestCase(unittest.TestCase):
     def select(self, first_block, last_block=None, to_block_start=False):
         c = QTextCursor(self.block(first_block))
         if to_block_start:
-            c.movePosition(QTextCursor.Down, QTextCursor.KeepAnchor)      # a következő sor elejéig
+            c.movePosition(QTextCursor.MoveOperation.Down, QTextCursor.MoveMode.KeepAnchor)      # a következő sor elejéig
         elif last_block is None:
-            c.movePosition(QTextCursor.EndOfBlock, QTextCursor.KeepAnchor)
+            c.movePosition(QTextCursor.MoveOperation.EndOfBlock, QTextCursor.MoveMode.KeepAnchor)
         else:
             c.setPosition(self.block(last_block).position() + self.block(last_block).length() - 1,
-                          QTextCursor.KeepAnchor)
+                          QTextCursor.MoveMode.KeepAnchor)
         self.edit.setTextCursor(c)
 
 
 class TestListMarkerFormatting(ToolbarTestCase):
     def bullets_then_size(self, size=24):
-        self.tb._toggle_list(QTextListFormat.ListDisc)
+        self.tb._toggle_list(QTextListFormat.Style.ListDisc)
         self.tb.size_box.setValue(size)
 
     def test_all_lines_selected_every_marker_follows(self):
@@ -69,30 +69,30 @@ class TestListMarkerFormatting(ToolbarTestCase):
 
     def test_partial_line_selection_changes_text_only(self):
         c = QTextCursor(self.block(1))
-        c.movePosition(QTextCursor.Right, QTextCursor.KeepAnchor, 2)       # "ke"
+        c.movePosition(QTextCursor.MoveOperation.Right, QTextCursor.MoveMode.KeepAnchor, 2)       # "ke"
         self.edit.setTextCursor(c)
-        self.tb._toggle_list(QTextListFormat.ListDisc)
+        self.tb._toggle_list(QTextListFormat.Style.ListDisc)
         self.tb.size_box.setValue(24)
         self.assertEqual(self.block(1).charFormat().fontPointSize(), 0)    # a jelző érintetlen
         self.assertEqual(self.block(1).begin().fragment().charFormat().fontPointSize(), 24)
 
     def test_bullets_present_on_all_selected_lines(self):
         self.select(0, 3)
-        self.tb._toggle_list(QTextListFormat.ListDisc)
+        self.tb._toggle_list(QTextListFormat.Style.ListDisc)
         self.assertTrue(all(self.block(i).textList() is not None for i in range(4)))
 
     def test_bold_and_color_reach_markers_too(self):
         self.select(0, 3)
-        self.tb._toggle_list(QTextListFormat.ListDisc)
+        self.tb._toggle_list(QTextListFormat.Style.ListDisc)
         self.tb._set_char_format(bold=True, color=QColor("#e74c3c"))
         for i in range(4):
             fmt = self.block(i).charFormat()
-            self.assertGreater(fmt.fontWeight(), QFont.Normal)
+            self.assertGreater(fmt.fontWeight(), QFont.Weight.Normal)
             self.assertEqual(fmt.foreground().color().name(), "#e74c3c")
 
     def test_underline_applies_to_text_but_not_to_marker(self):
         self.select(0, 3)
-        self.tb._toggle_list(QTextListFormat.ListDecimal)
+        self.tb._toggle_list(QTextListFormat.Style.ListDecimal)
         self.tb.act_underline.trigger()
         for i in range(4):
             self.assertTrue(self.block(i).begin().fragment().charFormat().fontUnderline())
@@ -100,7 +100,7 @@ class TestListMarkerFormatting(ToolbarTestCase):
 
     def test_underline_off_also_clears_marker_underlined_earlier(self):
         self.select(0, 3)
-        self.tb._toggle_list(QTextListFormat.ListDecimal)
+        self.tb._toggle_list(QTextListFormat.Style.ListDecimal)
         pre = QTextCharFormat()
         pre.setFontUnderline(True)
         for i in range(4):                                    # korábbi mentésből aláhúzott jelző
@@ -123,10 +123,10 @@ class TestButtonStates(ToolbarTestCase):
         self.select(1)
         self.tb.act_bold.trigger()                                          # be
         self.assertTrue(self.tb.act_bold.isChecked())
-        self.assertGreater(self.block(1).begin().fragment().charFormat().fontWeight(), QFont.Normal)
+        self.assertGreater(self.block(1).begin().fragment().charFormat().fontWeight(), QFont.Weight.Normal)
         self.tb.act_bold.trigger()                                          # ki
         self.assertFalse(self.tb.act_bold.isChecked())
-        self.assertLessEqual(self.block(1).begin().fragment().charFormat().fontWeight(), QFont.Normal)
+        self.assertLessEqual(self.block(1).begin().fragment().charFormat().fontWeight(), QFont.Weight.Normal)
 
     def test_underline_and_highlight_on_selection(self):
         self.select(2)
@@ -138,8 +138,8 @@ class TestButtonStates(ToolbarTestCase):
 
     def test_toggle_list_off_removes_bullets(self):
         self.select(0, 3)
-        self.tb._toggle_list(QTextListFormat.ListDisc)
-        self.tb._toggle_list(QTextListFormat.ListDisc)
+        self.tb._toggle_list(QTextListFormat.Style.ListDisc)
+        self.tb._toggle_list(QTextListFormat.Style.ListDisc)
         self.assertTrue(all(self.block(i).textList() is None for i in range(4)))
 
     def test_heading_choice_applies_to_every_selected_line_and_marker(self):

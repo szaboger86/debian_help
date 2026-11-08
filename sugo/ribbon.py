@@ -1,20 +1,20 @@
 """Szalag (Office 2007-szerű eszköztár): Fájl gomb lenyíló menüvel + fülek + gombok.
 
-A Pénzügyi Napló RibbonBar-jából átvéve (PySide6 -> PyQt5). A gombok QAction-ökre kötődnek
+A Pénzügyi Napló RibbonBar-jából átvéve (Qt6-ra igazítva). A gombok QAction-ökre kötődnek
 (setDefaultAction), ezért a menüsor, az eszköztár és a szalag ugyanazokat a műveleteket és
 állapotokat (engedélyezett / bejelölt) osztja meg. A fülsorra dupla kattintva a szalag
 tartalma összecsukható / kinyitható.
 """
 from __future__ import annotations
 
-from PyQt5.QtCore import Qt, pyqtSignal
-from PyQt5.QtWidgets import (
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtWidgets import (
     QFrame, QHBoxLayout, QSizePolicy, QStackedWidget, QTabBar, QToolButton, QVBoxLayout, QWidget,
 )
 
 
 class RibbonBar(QWidget):
-    toggled = pyqtSignal(bool)          # True = kinyitva, False = összecsukva
+    toggled = Signal(bool)          # True = kinyitva, False = összecsukva
 
     EXPANDED_HEIGHT = 104
     COLLAPSED_EXTRA = 8
@@ -27,7 +27,7 @@ class RibbonBar(QWidget):
         self.file_btn = QToolButton(self)
         self.file_btn.setObjectName("ribbonFileButton")
         self.file_btn.setText("Fájl")
-        self.file_btn.setPopupMode(QToolButton.InstantPopup)
+        self.file_btn.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self.file_btn.setToolTip("Fájl: adatbázis-műveletek, beállítások, kilépés")
 
         self.tabbar = QTabBar(self)
@@ -50,12 +50,12 @@ class RibbonBar(QWidget):
 
         line_top = QFrame(self)
         line_top.setObjectName("ribbonLineTop")
-        line_top.setFrameShape(QFrame.HLine)
-        line_top.setFrameShadow(QFrame.Sunken)
+        line_top.setFrameShape(QFrame.Shape.HLine)
+        line_top.setFrameShadow(QFrame.Shadow.Sunken)
         line_bottom = QFrame(self)
         line_bottom.setObjectName("ribbonLineBottom")
-        line_bottom.setFrameShape(QFrame.HLine)
-        line_bottom.setFrameShadow(QFrame.Sunken)
+        line_bottom.setFrameShape(QFrame.Shape.HLine)
+        line_bottom.setFrameShadow(QFrame.Shadow.Sunken)
 
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
@@ -68,7 +68,7 @@ class RibbonBar(QWidget):
         self.tabbar.currentChanged.connect(self.stack.setCurrentIndex)
         self.tabbar.tabBarDoubleClicked.connect(self._toggle_collapse)
 
-        self.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
+        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         self._expanded = True
         self.setFixedHeight(self.EXPANDED_HEIGHT)
 
@@ -91,9 +91,9 @@ class RibbonBar(QWidget):
         lay = tab_page.layout()
         btn = QToolButton(tab_page)
         btn.setDefaultAction(action)
-        btn.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
+        btn.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
         btn.setAutoRaise(False)
-        btn.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+        btn.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         lay.insertWidget(lay.count() - 1, btn)          # a záró stretch elé
         return btn
 
@@ -102,9 +102,9 @@ class RibbonBar(QWidget):
         lay.insertSpacing(lay.count() - 1, spacing)
         sep = QFrame(tab_page)
         sep.setObjectName("ribbonSeparator")
-        sep.setFrameShape(QFrame.VLine)
-        sep.setFrameShadow(QFrame.Sunken)
-        sep.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Expanding)
+        sep.setFrameShape(QFrame.Shape.VLine)
+        sep.setFrameShadow(QFrame.Shadow.Sunken)
+        sep.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding)
         lay.insertWidget(lay.count() - 1, sep)
         lay.insertSpacing(lay.count() - 1, spacing)
 

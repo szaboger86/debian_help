@@ -6,9 +6,9 @@ import mimetypes
 from datetime import datetime
 from pathlib import Path
 
-from PyQt5.QtCore import pyqtSignal
-from PyQt5.QtGui import QImage, QTextImageFormat
-from PyQt5.QtWidgets import (
+from PySide6.QtCore import Signal
+from PySide6.QtGui import QImage, QTextImageFormat
+from PySide6.QtWidgets import (
     QFileDialog, QHBoxLayout, QLabel, QMessageBox, QPushButton, QTextBrowser, QVBoxLayout, QWidget,
 )
 
@@ -48,9 +48,9 @@ class DocumentView(QWidget):
     állapotok az előzményekben maradnak (oldalanként az utolsó 10).
     """
 
-    state_changed = pyqtSignal()        # szerkesztési állapot / szerkeszthetőség változott
-    message = pyqtSignal(str, int)      # állapotsor-üzenet (szöveg, ms; 0 = marad)
-    saved = pyqtSignal(int)             # oldal mentve (node_id)
+    state_changed = Signal()        # szerkesztési állapot / szerkeszthetőség változott
+    message = Signal(str, int)      # állapotsor-üzenet (szöveg, ms; 0 = marad)
+    saved = Signal(int)             # oldal mentve (node_id)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -207,8 +207,8 @@ class DocumentView(QWidget):
             r = QMessageBox.question(
                 self, "Szerkesztés elvetése",
                 "A módosítások elvesznek. Biztosan elveted őket?",
-                QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
-            if r != QMessageBox.Yes:
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
+            if r != QMessageBox.StandardButton.Yes:
                 return
         self.set_edit_mode(False)
         self.load_node(self.node_id)
@@ -247,14 +247,14 @@ class DocumentView(QWidget):
         if not self.is_modified():
             return True
         box = QMessageBox(self)
-        box.setIcon(QMessageBox.Question)
+        box.setIcon(QMessageBox.Icon.Question)
         box.setWindowTitle("Mentetlen módosítások")
         box.setText(f"A(z) „{self.title}” oldal módosult. Mented a változásokat?")
-        save = box.addButton("Mentés", QMessageBox.AcceptRole)
-        discard = box.addButton("Elvetés", QMessageBox.DestructiveRole)
-        box.addButton("Mégse", QMessageBox.RejectRole)
+        save = box.addButton("Mentés", QMessageBox.ButtonRole.AcceptRole)
+        discard = box.addButton("Elvetés", QMessageBox.ButtonRole.DestructiveRole)
+        box.addButton("Mégse", QMessageBox.ButtonRole.RejectRole)
         box.setDefaultButton(save)
-        box.exec_()
+        box.exec()
         clicked = box.clickedButton()
         if clicked is save:
             return self.save_current()

@@ -4,10 +4,10 @@ from __future__ import annotations
 import logging
 from datetime import datetime
 
-from PyQt5.QtCore import Qt, pyqtSignal
-from PyQt5.QtWidgets import (
-    QDialog, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMessageBox, QPushButton,
-    QSplitter, QStyle, QVBoxLayout,
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtWidgets import (
+    QDialog, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QSplitter,
+    QStyle, QVBoxLayout,
 )
 
 from .document_view import StoreBrowser
@@ -28,7 +28,7 @@ def local_time(iso: str) -> str:
 class TrashDialog(QDialog):
     """A Kuka: visszaállítás, végleges törlés, ürítés."""
 
-    changed = pyqtSignal()          # a fa szerkezete változott (visszaállítás/törlés)
+    changed = Signal()          # a fa szerkezete változott (visszaállítás/törlés)
 
     def __init__(self, store: Store, parent=None):
         super().__init__(parent)
@@ -68,9 +68,9 @@ class TrashDialog(QDialog):
         style = self.style()
         for node in self.store.trash():
             item = QListWidgetItem(
-                style.standardIcon(QStyle.SP_DirIcon if node.is_folder else QStyle.SP_FileIcon),
+                style.standardIcon(QStyle.StandardPixmap.SP_DirIcon if node.is_folder else QStyle.StandardPixmap.SP_FileIcon),
                 f"{node.title}    (törölve: {local_time(node.deleted_at)})")
-            item.setData(Qt.UserRole, node.id)
+            item.setData(Qt.ItemDataRole.UserRole, node.id)
             self.list.addItem(item)
         self._update_buttons()
 
@@ -82,7 +82,7 @@ class TrashDialog(QDialog):
 
     def _selected_id(self) -> int | None:
         items = self.list.selectedItems()
-        return items[0].data(Qt.UserRole) if items else None
+        return items[0].data(Qt.ItemDataRole.UserRole) if items else None
 
     def restore_selected(self) -> None:
         node_id = self._selected_id()
@@ -99,7 +99,7 @@ class TrashDialog(QDialog):
         if confirm and QMessageBox.question(
                 self, "Végleges törlés",
                 "Véglegesen törlöd a kijelölt elemet? Ez nem vonható vissza.",
-                QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No) != QMessageBox.StandardButton.Yes:
             return
         self.store.purge(node_id)
         self.refresh()
@@ -108,7 +108,7 @@ class TrashDialog(QDialog):
     def empty_trash(self, confirm: bool = True) -> None:
         if confirm and QMessageBox.question(
                 self, "Kuka ürítése", "Véglegesen töröl minden elemet a Kukából. Folytatod?",
-                QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No) != QMessageBox.StandardButton.Yes:
             return
         self.store.empty_trash()
         log.warning("A Kuka kiürítve")
@@ -128,7 +128,7 @@ class HistoryDialog(QDialog):
         self.resize(820, 480)
 
         layout = QVBoxLayout(self)
-        split = QSplitter(Qt.Horizontal, self)
+        split = QSplitter(Qt.Orientation.Horizontal, self)
         self.list = QListWidget(split)
         self.list.currentRowChanged.connect(self._on_row)
         self.preview = StoreBrowser(split)

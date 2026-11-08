@@ -352,7 +352,7 @@ class TestAssets(StoreTestCase):
         self.assertIsNone(parse_asset_url("http://x/7"))
         self.assertIsNone(parse_asset_url(ASSET_SCHEME + "abc"))
         self.assertEqual(parse_asset_url("sugo-asset://5"), 5)            # régi alak is érthető
-        from PyQt5.QtCore import QUrl                                      # a Qt nem torzíthatja el
+        from PySide6.QtCore import QUrl                                      # a Qt nem torzíthatja el
         self.assertEqual(parse_asset_url(QUrl(asset_url(12)).toString()), 12)
 
     def test_remove_unused_keeps_referenced_pages_and_snapshots(self):

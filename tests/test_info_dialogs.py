@@ -10,8 +10,8 @@ from unittest import mock
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from PyQt5.QtCore import QSettings, QStandardPaths, QUrl  # noqa: E402
-from PyQt5.QtWidgets import QApplication, QMessageBox  # noqa: E402
+from PySide6.QtCore import QSettings, Qt, QStandardPaths, QUrl  # noqa: E402
+from PySide6.QtWidgets import QApplication, QMessageBox  # noqa: E402
 
 app = QApplication.instance() or QApplication([])
 app.setOrganizationName("debian-sugo-test")
@@ -108,7 +108,7 @@ class TestDbInfoDialog(DialogTestCase):
         self.assertEqual(dialog.windowTitle(), "Adatbázis információ")
         for label, value in dialog.rows:
             self.assertEqual(dialog.value_labels[label].text(), value)
-            self.assertTrue(dialog.value_labels[label].textInteractionFlags() & 0x1)   # kijelölhető szöveg
+            self.assertTrue(dialog.value_labels[label].textInteractionFlags() & Qt.TextInteractionFlag.TextSelectableByMouse)   # kijelölhető szöveg
 
     def test_copy_puts_full_text_on_clipboard(self):
         dialog = DbInfoDialog(self.store)
@@ -213,10 +213,10 @@ class TestLogDialog(DialogTestCase):
     def test_clear_log_with_and_without_confirmation(self):
         self.log.info("törlendő sor")
         dialog = LogDialog()
-        with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.No):
+        with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.No):
             dialog.clear_log()
         self.assertIn("törlendő sor", al.log_file().read_text(encoding="utf-8"))
-        with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.Yes):
+        with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes):
             dialog.clear_log()
         text = al.log_file().read_text(encoding="utf-8")
         self.assertNotIn("törlendő sor", text)

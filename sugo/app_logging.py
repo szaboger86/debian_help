@@ -1,4 +1,4 @@
-"""Alkalmazás-szintű naplózás (a Szoftver-Tervező app_logging.py-jának mintájára, PyQt5-re).
+"""Alkalmazás-szintű naplózás (a Szoftver-Tervező app_logging.py-jának mintájára, PySide6-re).
 
 - naplófájl (rotálva, hogy ne nőjön a végtelenségig): ~/.local/share/debian-sugo/logs/debian-sugo.log
 - élő Qt-jeles kezelő (QtLogHandler): az Alkalmazásnapló ablak ezen át látja azonnal az új sorokat
@@ -16,7 +16,7 @@ import traceback
 from datetime import datetime
 from pathlib import Path
 
-from PyQt5.QtCore import QObject, QtMsgType, pyqtSignal
+from PySide6.QtCore import QObject, QtMsgType, Signal
 
 LOGGER_NAME = "sugo"
 LOG_FILE_NAME = "debian-sugo.log"
@@ -40,7 +40,7 @@ DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
 class _SignalEmitter(QObject):
     """Csak a jel hordozója (külön a logging.Handler-től, hogy ne ütközzenek a metódusnevek)."""
 
-    log_record = pyqtSignal(str, int)       # (formázott sor, szint)
+    log_record = Signal(str, int)       # (formázott sor, szint)
 
 
 class QtLogHandler(logging.Handler):
@@ -155,7 +155,7 @@ def set_log_level(level: str | int) -> None:
 
 def change_level(level: str) -> None:
     """A naplózási szint állítása a felhasználótól: azonnal érvénybe lép, és megmarad (QSettings)."""
-    from PyQt5.QtCore import QSettings
+    from PySide6.QtCore import QSettings
     name = level if level in LEVELS else DEFAULT_LEVEL
     QSettings().setValue("log/level", name)
     set_log_level(name)
@@ -163,7 +163,7 @@ def change_level(level: str) -> None:
 
 
 def saved_level() -> str:
-    from PyQt5.QtCore import QSettings
+    from PySide6.QtCore import QSettings
     value = str(QSettings().value("log/level", DEFAULT_LEVEL))
     return value if value in LEVELS else DEFAULT_LEVEL
 
@@ -213,7 +213,7 @@ def log_header(text: str) -> None:
 # Kezeletlen kivételek, Qt üzenetek
 # ----------------------------------------------------------------------
 def install_excepthook() -> None:
-    """A kezeletlen kivételek a naplóba (CRITICAL) és a crash.log-ba kerülnek. A PyQt5 enélkül a
+    """A kezeletlen kivételek a naplóba (CRITICAL) és a crash.log-ba kerülnek. A PySide6 enélkül a
     slotokban fellépő kivételnél lezárná a programot."""
     global _original_excepthook
     if _original_excepthook is not None:

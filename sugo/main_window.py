@@ -5,11 +5,11 @@ import logging
 import sqlite3
 from pathlib import Path
 
-from PyQt5.QtCore import QSettings, QSize, Qt, pyqtSignal
-from PyQt5.QtGui import QKeySequence
-from PyQt5.QtWidgets import (
-    QAction, QActionGroup, QApplication, QFileDialog, QHBoxLayout, QMainWindow, QMenu, QMessageBox,
-    QToolBar, QVBoxLayout, QWidget,
+from PySide6.QtCore import QSettings, QSize, Qt, Signal
+from PySide6.QtGui import QAction, QActionGroup, QKeySequence
+from PySide6.QtWidgets import (
+    QApplication, QFileDialog, QHBoxLayout, QMainWindow, QMenu, QMessageBox, QToolBar, QVBoxLayout,
+    QWidget,
 )
 
 from .about import about_html
@@ -34,7 +34,7 @@ DB_FILTER = "Súgó-adatbázis (*.db);;Minden fájl (*)"
 
 
 class MainWindow(QMainWindow):
-    toolbar_mode_changed = pyqtSignal(str)
+    toolbar_mode_changed = Signal(str)
 
     def __init__(self, store: Store):
         """store: a program saját munka-adatbázisa. A .db fájlok betöltése ebbe másolja a tartalmat,
@@ -162,7 +162,7 @@ class MainWindow(QMainWindow):
         return str(Path.home())
 
     def _choose(self, title: str, text: str, info: str, buttons: list[tuple[str, str]],
-                icon=QMessageBox.Warning) -> str | None:
+                icon=QMessageBox.Icon.Warning) -> str | None:
         """Többgombos kérdés. buttons: (felirat, kulcs) párok, az utolsó a Mégse. A kiválasztott
         kulcsot adja vissza (None, ha az ablakot bezárták)."""
         box = QMessageBox(self)
@@ -172,10 +172,10 @@ class MainWindow(QMainWindow):
         box.setInformativeText(info)
         made = []
         for label, key in buttons:
-            role = QMessageBox.RejectRole if key == "cancel" else QMessageBox.AcceptRole
+            role = QMessageBox.ButtonRole.RejectRole if key == "cancel" else QMessageBox.ButtonRole.AcceptRole
             made.append((box.addButton(label, role), key))
         box.setDefaultButton(made[-1][0])
-        box.exec_()
+        box.exec()
         clicked = box.clickedButton()
         return next((key for btn, key in made if btn is clicked), None)
 
@@ -252,7 +252,7 @@ class MainWindow(QMainWindow):
                 "Új adatbázis", "Mivel induljon az új adatbázis?",
                 "A program mostani tartalma lecserélődik. A mentett .db fájlokhoz nem nyúl.",
                 [("Példa-súgóval", "sample"), ("Üresen", "empty"), ("Mégse", "cancel")],
-                icon=QMessageBox.Question)
+                icon=QMessageBox.Icon.Question)
             if choice not in ("sample", "empty"):
                 return False
             with_sample = choice == "sample"
@@ -284,8 +284,8 @@ class MainWindow(QMainWindow):
             self, "Fájl felülírása",
             f"A(z) {path.name} nevű fájl már létezik ({kind}).\n"
             f"Felülírod? A fájl mostani tartalma végleg elvész.\n\n{path.parent}",
-            QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
-        return answer == QMessageBox.Yes
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
+        return answer == QMessageBox.StandardButton.Yes
 
     def save_database_as(self, path=None, overwrite: bool | None = None) -> bool:
         """Adatbázis mentése: a program teljes tartalma egy .db fájlba kerül. Létező fájlt megerősítés
@@ -297,7 +297,7 @@ class MainWindow(QMainWindow):
             suggestion = Path(file).name if file else "sugo.db"
             path, _ = QFileDialog.getSaveFileName(
                 self, "Adatbázis mentése", str(Path(self._start_dir()) / suggestion), DB_FILTER,
-                options=QFileDialog.DontConfirmOverwrite)          # a megerősítést mi kérjük
+                options=QFileDialog.Option.DontConfirmOverwrite)          # a megerősítést mi kérjük
             if not path:
                 return False
         path = Path(path)
@@ -381,8 +381,8 @@ class MainWindow(QMainWindow):
             self, "Tartalom cseréje",
             f"A(z) „{self.view.title}” oldal tartalmát lecseréled a(z) {path.name} fájléra?\n"
             "A jelenlegi állapot megmarad a Korábbi állapotok között.",
-            QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
-        if answer != QMessageBox.Yes:
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
+        if answer != QMessageBox.StandardButton.Yes:
             return False
         try:
             html, _result = load_page_html(self.store, path)
@@ -424,13 +424,13 @@ class MainWindow(QMainWindow):
         log.debug("Kuka megnyitva")
         dialog = TrashDialog(self.store, self)
         dialog.changed.connect(lambda: (self.topics.reload(), self._on_tree_changed()))
-        dialog.exec_()
+        dialog.exec()
 
     def show_history(self) -> None:
         if self.view.node_id is None or self.view.edit_mode:
             return
         dialog = HistoryDialog(self.store, self.view.node_id, self)
-        dialog.exec_()
+        dialog.exec()
         if dialog.restored:
             self.view.reload()
             self.statusBar().showMessage("Az oldal korábbi állapota visszaállítva.", 6000)
@@ -458,7 +458,7 @@ class MainWindow(QMainWindow):
             tip="A program tartalmának lecserélése új, példa-súgós vagy üres adatbázisra. "
                 "A mentett .db fájlokhoz nem nyúl.")
         self.action_open_db = self._action(
-            "Adatbázis &betöltése…", self.open_database, QKeySequence.Open,
+            "Adatbázis &betöltése…", self.open_database, QKeySequence.StandardKey.Open,
             "Egy .db fájl tartalmának betöltése a programba. A fájlhoz nem nyúl, a program mostani "
             "tartalma felülíródik (ha nincs elmentve, előbb figyelmeztet).")
         self.recent_menu = QMenu("&Legutóbbi adatbázisok", self)
@@ -481,7 +481,7 @@ class MainWindow(QMainWindow):
         self.action_settings = self._action(
             "&Beállítások…", self.show_settings, "Ctrl+,",
             "A program beállításai (megjelenés, téma).")
-        self.action_quit = self._action("&Kilépés", self.close, QKeySequence.Quit,
+        self.action_quit = self._action("&Kilépés", self.close, QKeySequence.StandardKey.Quit,
                                         "Kilépés a programból (a mentetlen szerkesztésre rákérdez).")
         for item in (self.action_new_db, self.action_open_db):
             file_menu.addAction(item)
@@ -515,7 +515,7 @@ class MainWindow(QMainWindow):
             "&Szerkesztés", self.view.start_editing, "Ctrl+E",
             "A megnyitott oldal szerkesztésének megkezdése (formázó eszköztárral).")
         self.action_save = self._action(
-            "&Mentés", self.view.save_current, QKeySequence.Save,
+            "&Mentés", self.view.save_current, QKeySequence.StandardKey.Save,
             "Az oldal módosításainak mentése; a szerkesztésben maradsz.")
         self.action_done = self._action(
             "&Kész (mentés és kilépés a szerkesztésből)", self.view.finish_editing, "Ctrl+Return",
@@ -564,7 +564,7 @@ class MainWindow(QMainWindow):
             view_menu.addAction(action)
 
         help_menu = menubar.addMenu("&Súgó")
-        self.action_help = self._action("&Súgó", self.show_help, QKeySequence.HelpContents,
+        self.action_help = self._action("&Súgó", self.show_help, QKeySequence.StandardKey.HelpContents,
                                         "A program súgója (később készül el).")
         self.action_db_info = self._action(
             "&Adatbázis információ…", self.show_db_info,
@@ -603,9 +603,9 @@ class MainWindow(QMainWindow):
         self.classic_toolbar.setMovable(False)
         self.classic_toolbar.setFloatable(False)
         self.classic_toolbar.setIconSize(QSize(18, 18))
-        self.classic_toolbar.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+        self.classic_toolbar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.classic_toolbar.addAction(self.action_home)
-        self.addToolBar(Qt.TopToolBarArea, self.classic_toolbar)
+        self.addToolBar(Qt.ToolBarArea.TopToolBarArea, self.classic_toolbar)
 
         # --- szalag
         r = self.ribbon
@@ -751,16 +751,16 @@ class MainWindow(QMainWindow):
         return value not in (False, "false", "0", 0)
 
     def show_db_info(self) -> None:
-        DbInfoDialog(self.store, self).exec_()
+        DbInfoDialog(self.store, self).exec()
 
     def show_log(self) -> None:
-        LogDialog(self).exec_()
+        LogDialog(self).exec()
 
     def show_settings(self) -> None:
         dialog = SettingsDialog(self)
         dialog.theme_changed.connect(self.set_theme)
         dialog.toolbar_mode_changed.connect(self.set_toolbar_mode)
-        dialog.exec_()
+        dialog.exec()
 
     def set_theme(self, key: str) -> None:
         QSettings().setValue("theme", key)

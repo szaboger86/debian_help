@@ -1,17 +1,17 @@
 """Formázó eszköztár a helyben szerkesztéshez.
 
 A Szoftver-Tervező Napló-fülének `build_richtext_toolbar` függvényéből átvéve
-(PySide6 -> PyQt5), kibővítve címsor- és listagombokkal.
+(Qt6-ra igazítva), kibővítve címsor- és listagombokkal.
 """
 
-from PyQt5.QtCore import QSize, Qt, pyqtSignal
-from PyQt5.QtGui import (
-    QBrush, QColor, QFont, QIcon, QPainter, QPixmap, QTextBlockFormat,
-    QTextCharFormat, QTextCursor, QTextFormat, QTextListFormat, QPalette,
+from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtGui import (
+    QAction, QBrush, QColor, QFont, QIcon, QPainter, QPalette, QPixmap, QTextBlockFormat,
+    QTextCharFormat, QTextCursor, QTextFormat, QTextListFormat,
 )
-from PyQt5.QtWidgets import (
-    QAction, QApplication, QColorDialog, QComboBox, QLabel, QMenu, QSpinBox,
-    QTextEdit, QToolBar, QToolButton, QVBoxLayout, QWidget,
+from PySide6.QtWidgets import (
+    QApplication, QColorDialog, QComboBox, QLabel, QMenu, QSpinBox, QTextEdit, QToolBar,
+    QToolButton, QVBoxLayout, QWidget,
 )
 
 HEADING_NAMES = ["Normál szöveg", "Cím 1", "Cím 2", "Cím 3"]
@@ -21,17 +21,17 @@ HEADING_SCALE = {1: 1.8, 2: 1.4, 3: 1.2}
 def _text_icon(letter, *, bold=False, italic=False, underline=False, size=22):
     """Egyszerű betű-ikon (B / I / U) a témának megfelelő színnel."""
     pixmap = QPixmap(size, size)
-    pixmap.fill(Qt.transparent)
+    pixmap.fill(Qt.GlobalColor.transparent)
     painter = QPainter(pixmap)
-    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     font = painter.font()
     font.setPointSize(int(size * 0.7))
     font.setBold(bold)
     font.setItalic(italic)
     font.setUnderline(underline)
     painter.setFont(font)
-    painter.setPen(QApplication.palette().color(QPalette.ButtonText))
-    painter.drawText(pixmap.rect(), Qt.AlignCenter, letter)
+    painter.setPen(QApplication.palette().color(QPalette.ColorRole.ButtonText))
+    painter.drawText(pixmap.rect(), Qt.AlignmentFlag.AlignCenter, letter)
     painter.end()
     return QIcon(pixmap)
 
@@ -39,9 +39,9 @@ def _text_icon(letter, *, bold=False, italic=False, underline=False, size=22):
 def _color_swatch_icon(color, size=20):
     """Kis, kerekített négyzet: az aktuális kiemelés-/betűszínt mutatja."""
     pixmap = QPixmap(size, size)
-    pixmap.fill(Qt.transparent)
+    pixmap.fill(Qt.GlobalColor.transparent)
     painter = QPainter(pixmap)
-    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     painter.setBrush(color)
     painter.setPen(QColor("#888888"))
     painter.drawRoundedRect(1, 1, size - 2, size - 2, 3, 3)
@@ -52,7 +52,7 @@ def _color_swatch_icon(color, size=20):
 class RichTextToolbar(QToolBar):
     """Formázó eszköztár egy QTextEdit-hez (vagy QTextBrowser-hez)."""
 
-    image_requested = pyqtSignal()      # a Kép gombra kattintottak (a beszúrást a nézet végzi)
+    image_requested = Signal()      # a Kép gombra kattintottak (a beszúrást a nézet végzi)
 
     def __init__(self, target: QTextEdit, parent=None):
         super().__init__(parent)
@@ -62,7 +62,7 @@ class RichTextToolbar(QToolBar):
             "text_color": QColor("#e74c3c"),
         }
         self.setMovable(False)
-        self.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
+        self.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
         self.setIconSize(QSize(18, 18))
         self._build()
         target.currentCharFormatChanged.connect(self._refresh_char_buttons)
@@ -83,13 +83,13 @@ class RichTextToolbar(QToolBar):
         self.act_bullet = QAction("Lista", self)
         self.act_bullet.setToolTip("Felsorolás: a kijelölt sorokból pontozott lista (újra kattintva megszűnik)")
         self.act_bullet.setCheckable(True)
-        self.act_bullet.triggered.connect(lambda c: self._toggle_list(QTextListFormat.ListDisc))
+        self.act_bullet.triggered.connect(lambda c: self._toggle_list(QTextListFormat.Style.ListDisc))
         self.addAction(self.act_bullet)
 
         self.act_number = QAction("1. lista", self)
         self.act_number.setToolTip("Számozott lista: a kijelölt sorokból számozott lista (újra kattintva megszűnik)")
         self.act_number.setCheckable(True)
-        self.act_number.triggered.connect(lambda c: self._toggle_list(QTextListFormat.ListDecimal))
+        self.act_number.triggered.connect(lambda c: self._toggle_list(QTextListFormat.Style.ListDecimal))
         self.addAction(self.act_number)
 
         self.addSeparator()
@@ -123,9 +123,9 @@ class RichTextToolbar(QToolBar):
         self.highlight_btn.setText("Kiemelés")
         self.highlight_btn.setToolTip("Kiemelés: a kijelölt szöveg háttérszíne. A nyílra kattintva egyéni színt "
                                       "választhatsz. A felsorolásjelet nem tudja kiemelni.")
-        self.highlight_btn.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
+        self.highlight_btn.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
         self.highlight_btn.setIconSize(QSize(20, 20))
-        self.highlight_btn.setPopupMode(QToolButton.MenuButtonPopup)
+        self.highlight_btn.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
         menu = QMenu(self.highlight_btn)
         act = QAction("Egyéni szín...", self)
         act.triggered.connect(self._pick_highlight_color)
@@ -139,9 +139,9 @@ class RichTextToolbar(QToolBar):
         self.color_btn.setCheckable(True)
         self.color_btn.setText("Betűszín")
         self.color_btn.setToolTip("Betűszín: a kijelölt szöveg színe. A nyílra kattintva egyéni színt választhatsz.")
-        self.color_btn.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
+        self.color_btn.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
         self.color_btn.setIconSize(QSize(20, 20))
-        self.color_btn.setPopupMode(QToolButton.MenuButtonPopup)
+        self.color_btn.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
         menu = QMenu(self.color_btn)
         act = QAction("Egyéni szín...", self)
         act.triggered.connect(self._pick_text_color)
@@ -169,7 +169,7 @@ class RichTextToolbar(QToolBar):
         lay.setSpacing(2)
         lay.addWidget(self.size_box)
         caption = QLabel("Betűméret")
-        caption.setAlignment(Qt.AlignCenter)
+        caption.setAlignment(Qt.AlignmentFlag.AlignCenter)
         lay.addWidget(caption)
         self.addWidget(container)
 
@@ -199,7 +199,7 @@ class RichTextToolbar(QToolBar):
                          color=None, background=None, point_size=None):
         fmt = QTextCharFormat()
         if bold is not None:
-            fmt.setFontWeight(QFont.Bold if bold else QFont.Normal)  # Qt5 skála: 50 / 75
+            fmt.setFontWeight(QFont.Weight.Bold if bold else QFont.Weight.Normal)  # Qt5 skála: 50 / 75
         if italic is not None:
             fmt.setFontItalic(italic)
         if underline is not None:
@@ -232,8 +232,8 @@ class RichTextToolbar(QToolBar):
         # tér nem húzható alá, így a jel külön aláhúzva törtnek látszana. Explicit "nincs aláhúzás"
         # azt is eltünteti, ami korábbi mentésből már rajta lenne.
         marker_fmt = QTextCharFormat(fmt)
-        if fmt.hasProperty(QTextFormat.TextUnderlineStyle) or fmt.hasProperty(QTextFormat.FontUnderline):
-            marker_fmt.setUnderlineStyle(QTextCharFormat.NoUnderline)
+        if fmt.hasProperty(QTextFormat.Property.TextUnderlineStyle) or fmt.hasProperty(QTextFormat.Property.FontUnderline):
+            marker_fmt.setUnderlineStyle(QTextCharFormat.UnderlineStyle.NoUnderline)
         edit = QTextCursor(doc)
         edit.beginEditBlock()
         block = doc.findBlock(start)
@@ -246,7 +246,7 @@ class RichTextToolbar(QToolBar):
             if hi > lo:
                 part = QTextCursor(doc)
                 part.setPosition(lo)
-                part.setPosition(hi, QTextCursor.KeepAnchor)
+                part.setPosition(hi, QTextCursor.MoveMode.KeepAnchor)
                 part.mergeCharFormat(fmt)
             if start <= b_start and end >= b_end:            # a sor teljes szövege kijelölve
                 QTextCursor(block).mergeBlockCharFormat(marker_fmt)
@@ -266,7 +266,7 @@ class RichTextToolbar(QToolBar):
         if checked:
             self._set_char_format(background=self._state["highlight_color"])
         else:
-            self._set_char_format(background=QBrush(Qt.NoBrush))
+            self._set_char_format(background=QBrush(Qt.BrushStyle.NoBrush))
 
     def _pick_text_color(self):
         color = QColorDialog.getColor(self._state["text_color"], self)
@@ -306,14 +306,14 @@ class RichTextToolbar(QToolBar):
             bf = cur.blockFormat()
             bf.setHeadingLevel(level)
             cur.setBlockFormat(bf)
-            cur.movePosition(QTextCursor.StartOfBlock)
-            cur.movePosition(QTextCursor.EndOfBlock, QTextCursor.KeepAnchor)
+            cur.movePosition(QTextCursor.MoveOperation.StartOfBlock)
+            cur.movePosition(QTextCursor.MoveOperation.EndOfBlock, QTextCursor.MoveMode.KeepAnchor)
             fmt = QTextCharFormat()
             if level:
-                fmt.setFontWeight(QFont.Bold)
+                fmt.setFontWeight(QFont.Weight.Bold)
                 fmt.setFontPointSize(base * HEADING_SCALE[level])
             else:
-                fmt.setFontWeight(QFont.Normal)
+                fmt.setFontWeight(QFont.Weight.Normal)
                 fmt.setFontPointSize(base)
             cur.mergeCharFormat(fmt)
             QTextCursor(block).mergeBlockCharFormat(fmt)
@@ -352,8 +352,8 @@ class RichTextToolbar(QToolBar):
         for w in (self.heading_box, self.act_bullet, self.act_number):
             w.blockSignals(True)
         self.heading_box.setCurrentIndex(level if 0 <= level <= 3 else 0)
-        self.act_bullet.setChecked(style == QTextListFormat.ListDisc)
-        self.act_number.setChecked(style == QTextListFormat.ListDecimal)
+        self.act_bullet.setChecked(style == QTextListFormat.Style.ListDisc)
+        self.act_number.setChecked(style == QTextListFormat.Style.ListDecimal)
         for w in (self.heading_box, self.act_bullet, self.act_number):
             w.blockSignals(False)
 
@@ -363,12 +363,12 @@ class RichTextToolbar(QToolBar):
         for w in widgets:
             w.blockSignals(True)
 
-        self.act_bold.setChecked(fmt.fontWeight() > QFont.Normal)
+        self.act_bold.setChecked(fmt.fontWeight() > QFont.Weight.Normal)
         self.act_italic.setChecked(fmt.fontItalic())
         self.act_underline.setChecked(fmt.fontUnderline())
 
         bg = fmt.background()
-        has_highlight = bg.style() != Qt.NoBrush and bg.color().alpha() > 0
+        has_highlight = bg.style() != Qt.BrushStyle.NoBrush and bg.color().alpha() > 0
         self.highlight_btn.setChecked(has_highlight)
         if has_highlight:
             self._state["highlight_color"] = bg.color()
@@ -376,7 +376,7 @@ class RichTextToolbar(QToolBar):
 
         fg = fmt.foreground()
         default_color = self.target.palette().color(self.target.foregroundRole())
-        has_custom = fg.style() != Qt.NoBrush and fg.color() != default_color
+        has_custom = fg.style() != Qt.BrushStyle.NoBrush and fg.color() != default_color
         self.color_btn.setChecked(has_custom)
         if has_custom:
             self._state["text_color"] = fg.color()

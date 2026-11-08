@@ -4,9 +4,9 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from PyQt5.QtCore import Qt, QUrl
-from PyQt5.QtGui import QColor, QDesktopServices, QFont, QTextCharFormat, QTextCursor
-from PyQt5.QtWidgets import (
+from PySide6.QtCore import Qt, QUrl
+from PySide6.QtGui import QColor, QDesktopServices, QFont, QTextCharFormat, QTextCursor
+from PySide6.QtWidgets import (
     QApplication, QComboBox, QDialog, QFormLayout, QHBoxLayout, QLabel, QMessageBox, QPlainTextEdit,
     QPushButton, QVBoxLayout,
 )
@@ -37,11 +37,11 @@ class DbInfoDialog(QDialog):
 
         self.rows = collect_db_info(store, al.log_file())
         form = QFormLayout()
-        form.setLabelAlignment(Qt.AlignRight)
+        form.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
         self.value_labels: dict[str, QLabel] = {}
         for label, value in self.rows:
             val = QLabel(value, self)
-            val.setTextInteractionFlags(Qt.TextSelectableByMouse)
+            val.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
             val.setWordWrap(True)
             self.value_labels[label] = val
             name = QLabel(label + ":", self)
@@ -112,11 +112,11 @@ class LogDialog(QDialog):
 
         layout = QVBoxLayout(self)
         self.path_label = QLabel(f"Naplófájl: {al.log_file()}", self)
-        self.path_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.path_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.path_label.setToolTip("A naplófájl helye (a program indulásakor jön létre, rotálva: 1 MB × 5)")
         layout.addWidget(self.path_label)
         self.crash_label = QLabel(f"Súlyos hiba esetén ide is: {al.crash_file()}", self)
-        self.crash_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.crash_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         layout.addWidget(self.crash_label)
 
         controls = QHBoxLayout()
@@ -142,9 +142,9 @@ class LogDialog(QDialog):
 
         self.text_view = QPlainTextEdit(self)
         self.text_view.setReadOnly(True)
-        self.text_view.setLineWrapMode(QPlainTextEdit.NoWrap)
+        self.text_view.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
         mono = QFont("Monospace")
-        mono.setStyleHint(QFont.TypeWriter)
+        mono.setStyleHint(QFont.StyleHint.TypeWriter)
         self.text_view.setFont(mono)
         layout.addWidget(self.text_view, 1)
 
@@ -205,14 +205,14 @@ class LogDialog(QDialog):
         if not self._last_visible:
             return
         cursor = self.text_view.textCursor()
-        cursor.movePosition(QTextCursor.End)
+        cursor.movePosition(QTextCursor.MoveOperation.End)
         plain = QTextCharFormat()
         if match:
             cursor.insertText(match.group(1), plain)
             fmt = QTextCharFormat()
             fmt.setForeground(QColor(LEVEL_COLORS[level]))
             if level in ("ERROR", "CRITICAL"):
-                fmt.setFontWeight(QFont.Bold)
+                fmt.setFontWeight(QFont.Weight.Bold)
             cursor.insertText(level, fmt)
             cursor.insertText(match.group(3) + "\n", plain)
         else:
@@ -241,7 +241,7 @@ class LogDialog(QDialog):
     def clear_log(self, confirm: bool = True) -> None:
         if confirm and QMessageBox.question(
                 self, "Napló törlése", "Törlöd a naplófájl teljes tartalmát? Ez nem vonható vissza.",
-                QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No) != QMessageBox.StandardButton.Yes:
             return
         al.clear_log()
         al.log_header("--- a naplót törölte a felhasználó ---")

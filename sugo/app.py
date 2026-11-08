@@ -3,8 +3,9 @@ import logging
 import sys
 from pathlib import Path
 
-from PyQt5.QtCore import QSettings, QT_VERSION_STR, qInstallMessageHandler
-from PyQt5.QtWidgets import QApplication, QMessageBox
+import PySide6
+from PySide6.QtCore import QSettings, qInstallMessageHandler, qVersion
+from PySide6.QtWidgets import QApplication, QMessageBox
 
 from . import app_logging
 from .build_info import build_info
@@ -39,8 +40,8 @@ def main() -> int:
     qInstallMessageHandler(app_logging.qt_message_handler)        # a Qt üzenetei is a naplóba
     info = build_info()
     build = ", ".join(x for x in (info["channel"], info["branch"], info["commit"]) if x)
-    log.info("=== %s %s [%s] indul (Python %s, Qt %s) ===", APP_NAME, info["version"], build,
-             sys.version.split()[0], QT_VERSION_STR)
+    log.info("=== %s %s [%s] indul (Python %s, Qt %s, PySide %s) ===", APP_NAME, info["version"], build,
+             sys.version.split()[0], qVersion(), PySide6.__version__)
     init_system_palette(app)
     apply_theme(app, QSettings().value("theme", "auto"))
 
@@ -58,7 +59,7 @@ def main() -> int:
     if len(sys.argv) > 1:                        # debian-sugo.py fájl.db: betöltés a programba
         log.info("Parancssori fájl betöltése: %s", sys.argv[1])
         window.open_database(sys.argv[1])
-    code = app.exec_()
+    code = app.exec()
     log.info("=== %s kilép (kód: %s) ===", APP_NAME, code)
     app_logging.shutdown_logging()
     return code

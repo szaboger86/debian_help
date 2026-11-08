@@ -1,14 +1,14 @@
 """Felhasználói beállítások: alap adatbázis helye, legutóbbi adatbázisok (QSettings)."""
 from pathlib import Path
 
-from PyQt5.QtCore import QSettings, QStandardPaths
+from PySide6.QtCore import QSettings, QStandardPaths
 
 MAX_RECENT = 8
 
 
 def default_db_path() -> Path:
     """Az alapértelmezett adatbázis: ~/.local/share/debian-sugo/sugo.db"""
-    base = QStandardPaths.writableLocation(QStandardPaths.GenericDataLocation)
+    base = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.GenericDataLocation)
     return Path(base) / "debian-sugo" / "sugo.db"
 
 

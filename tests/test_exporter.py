@@ -71,7 +71,7 @@ class TestExport(unittest.TestCase):
 class TestMarkdownToHtml(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        from PyQt5.QtWidgets import QApplication
+        from PySide6.QtWidgets import QApplication
         cls.app = QApplication.instance() or QApplication([])
 
     def test_converts_headings_lists_and_code(self):

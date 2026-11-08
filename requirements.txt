@@ -1,1 +1,5 @@
-PyQt5
+# A PySide6 verzió szándékosan a Debian 13 (trixie) csomagolt verzióját követi (python3-pyside6.*: 6.8.2.1),
+# hogy a .deb és a fejlesztői környezet ugyanazt a Qt-t használja. Csak az Essentials kell
+# (QtCore, QtGui, QtWidgets, QtTest); a PyPI legfrissebb verziójára ne pinneld.
+PySide6-Essentials==6.8.2.1
+shiboken6==6.8.2.1

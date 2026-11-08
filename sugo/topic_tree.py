@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import logging
 
-from PyQt5.QtCore import Qt, pyqtSignal
-from PyQt5.QtWidgets import (
+from PySide6.QtCore import QEvent, Qt, Signal
+from PySide6.QtWidgets import (
     QAbstractItemView, QInputDialog, QLineEdit, QMenu, QMessageBox, QPushButton, QStyle,
     QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
@@ -13,14 +13,14 @@ from .store import Store, StoreError
 
 log = logging.getLogger(__name__)
 
-ID_ROLE = Qt.UserRole
-KIND_ROLE = Qt.UserRole + 1
+ID_ROLE = Qt.ItemDataRole.UserRole
+KIND_ROLE = Qt.ItemDataRole.UserRole + 1
 
 
 class _Tree(QTreeWidget):
     """Húzás kezelése: a mozgatást nem a widget, hanem az adatbázis végzi (dropped jel)."""
 
-    dropped = pyqtSignal(int, object, int)      # húzott elem, cél elem (vagy None), ejtési pozíció
+    dropped = Signal(int, object, int)      # húzott elem, cél elem (vagy None), ejtési pozíció
 
     def dropEvent(self, event):
         dragged = self.currentItem()
@@ -35,9 +35,9 @@ class _Tree(QTreeWidget):
 class TopicTree(QWidget):
     """Hierarchikus témafa szűrővel. Oldalra kattintva topic_chosen(node_id) jelet küld."""
 
-    topic_chosen = pyqtSignal(int)
-    changed = pyqtSignal()                       # a fa szerkezete / címei változtak
-    message = pyqtSignal(str)
+    topic_chosen = Signal(int)
+    changed = Signal()                       # a fa szerkezete / címei változtak
+    message = Signal(str)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -62,9 +62,9 @@ class TopicTree(QWidget):
 
         self.tree = _Tree(self)
         self.tree.setHeaderLabels(["Témakörök"])
-        self.tree.setDragDropMode(QAbstractItemView.InternalMove)
-        self.tree.setDefaultDropAction(Qt.MoveAction)
-        self.tree.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.tree.setDragDropMode(QAbstractItemView.DragDropMode.InternalMove)
+        self.tree.setDefaultDropAction(Qt.DropAction.MoveAction)
+        self.tree.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.tree.customContextMenuRequested.connect(self._context_menu)
         self.tree.itemClicked.connect(self._on_item_clicked)
         self.tree.itemActivated.connect(self._on_item_clicked)
@@ -122,8 +122,8 @@ class TopicTree(QWidget):
             item.setData(0, ID_ROLE, node.id)
             item.setData(0, KIND_ROLE, node.kind)
             item.setToolTip(0, node.title)           # a hosszú, levágott címek teljes szövege
-            item.setIcon(0, style.standardIcon(QStyle.SP_DirIcon if node.is_folder
-                                               else QStyle.SP_FileIcon))
+            item.setIcon(0, style.standardIcon(QStyle.StandardPixmap.SP_DirIcon if node.is_folder
+                                               else QStyle.StandardPixmap.SP_FileIcon))
             if node.is_folder:
                 self._build(item, node.id)
 
@@ -202,7 +202,7 @@ class TopicTree(QWidget):
         return node.id if node.is_folder else node.parent_id
 
     def _ask(self, title: str, label: str, text: str = "") -> str | None:
-        value, ok = QInputDialog.getText(self, title, label, QLineEdit.Normal, text)
+        value, ok = QInputDialog.getText(self, title, label, QLineEdit.EchoMode.Normal, text)
         return value.strip() if ok and value.strip() else None
 
     def create_page(self, title: str | None = None) -> int | None:
@@ -267,8 +267,8 @@ class TopicTree(QWidget):
             what = "a mappát és a benne lévő összes oldalt" if node.is_folder else "az oldalt"
             r = QMessageBox.question(
                 self, "Törlés", f"A Kukába teszed {what}: „{node.title}”?\nOnnan visszaállítható.",
-                QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
-            if r != QMessageBox.Yes:
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
+            if r != QMessageBox.StandardButton.Yes:
                 return False
         if not self.delete_guard(node_id):
             return False
@@ -286,8 +286,8 @@ class TopicTree(QWidget):
         if store is None or target_id == dragged_id:
             return
         on_item, above, below, on_viewport = (
-            QAbstractItemView.OnItem, QAbstractItemView.AboveItem,
-            QAbstractItemView.BelowItem, QAbstractItemView.OnViewport)
+            QAbstractItemView.DropIndicatorPosition.OnItem, QAbstractItemView.DropIndicatorPosition.AboveItem,
+            QAbstractItemView.DropIndicatorPosition.BelowItem, QAbstractItemView.DropIndicatorPosition.OnViewport)
         try:
             if target_id is None or pos == on_viewport:
                 parent, index = None, None
@@ -327,14 +327,14 @@ class TopicTree(QWidget):
             menu.addSeparator()
             menu.addAction("Átnevezés\tF2", self.rename_selected)
             menu.addAction("Törlés (Kuka)\tDel", self.delete_selected)
-        menu.exec_(self.tree.viewport().mapToGlobal(point))
+        menu.exec(self.tree.viewport().mapToGlobal(point))
 
     def eventFilter(self, obj, event):
-        if obj is self.tree and event.type() == event.KeyPress:
-            if event.key() == Qt.Key_F2:
+        if obj is self.tree and event.type() == QEvent.Type.KeyPress:
+            if event.key() == Qt.Key.Key_F2:
                 self.rename_selected()
                 return True
-            if event.key() == Qt.Key_Delete:
+            if event.key() == Qt.Key.Key_Delete:
                 self.delete_selected()
                 return True
         return super().eventFilter(obj, event)

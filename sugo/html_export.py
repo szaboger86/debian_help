@@ -3,8 +3,8 @@ import re
 
 from pathlib import Path
 
-from PyQt5.QtGui import QBrush, QColor, QTextCharFormat, QTextCursor, QTextDocument, QTextFormat
-from PyQt5.QtWidgets import QTextBrowser
+from PySide6.QtGui import QBrush, QColor, QTextCharFormat, QTextCursor, QTextDocument, QTextFormat
+from PySide6.QtWidgets import QTextBrowser
 
 _BODY_FONT = re.compile(r"font-family:'[^']*';\s*font-size:[\d.]+pt;\s*")
 
@@ -47,16 +47,16 @@ _CODE_BG = QBrush(QColor(128, 128, 128, 48))   # átlátszó szürke: világos �
 def _style_code_blocks(doc: QTextDocument) -> None:
     """A Markdown kódblokkok (```) fix szélességű betűt és háttérszínt kapnak (a Qt 5 ezt nem adja)."""
     mono = QTextCharFormat()
-    mono.setFontFamily("Monospace")
+    mono.setFontFamilies(["Monospace"])
     mono.setFontFixedPitch(True)
     block = doc.begin()
     while block.isValid():
-        if block.blockFormat().hasProperty(QTextFormat.BlockCodeFence):
+        if block.blockFormat().hasProperty(QTextFormat.Property.BlockCodeFence):
             cur = QTextCursor(block)
             bf = block.blockFormat()
             bf.setBackground(_CODE_BG)
             cur.setBlockFormat(bf)
-            cur.movePosition(QTextCursor.EndOfBlock, QTextCursor.KeepAnchor)
+            cur.movePosition(QTextCursor.MoveOperation.EndOfBlock, QTextCursor.MoveMode.KeepAnchor)
             cur.mergeCharFormat(mono)
         block = block.next()
 

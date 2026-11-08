@@ -2,10 +2,10 @@
 A tálcaikon, a háttérben futás és a gyorskereső később kerül az Általánosba."""
 from __future__ import annotations
 
-from PyQt5.QtCore import QSettings, Qt, pyqtSignal
-from PyQt5.QtWidgets import (
-    QCheckBox, QComboBox, QDialog, QFormLayout, QHBoxLayout, QLabel, QListWidget, QPushButton, QStackedWidget,
-    QVBoxLayout, QWidget,
+from PySide6.QtCore import QSettings, Qt, Signal
+from PySide6.QtWidgets import (
+    QCheckBox, QComboBox, QDialog, QFormLayout, QHBoxLayout, QLabel, QListWidget, QPushButton,
+    QStackedWidget, QVBoxLayout, QWidget,
 )
 
 from . import app_logging
@@ -20,8 +20,8 @@ TOOLBAR_MODES = {
 class SettingsDialog(QDialog):
     """A beállítások azonnal érvénybe lépnek és mentődnek (QSettings); a Bezár csak az ablakot zárja."""
 
-    theme_changed = pyqtSignal(str)
-    toolbar_mode_changed = pyqtSignal(str)
+    theme_changed = Signal(str)
+    toolbar_mode_changed = Signal(str)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -60,7 +60,7 @@ class SettingsDialog(QDialog):
     def _build_appearance_page(self) -> QWidget:
         page = QWidget(self)
         form = QFormLayout(page)
-        form.setLabelAlignment(Qt.AlignRight)
+        form.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
 
         self.theme_box = QComboBox(page)
         for key, label in THEMES.items():
@@ -113,7 +113,7 @@ class SettingsDialog(QDialog):
         """Naplózás: a szint most itt állítható; ide kerülhet később minden további naplózási beállítás."""
         page = QWidget(self)
         form = QFormLayout(page)
-        form.setLabelAlignment(Qt.AlignRight)
+        form.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
         self.log_level_box = QComboBox(page)
         for name, (_value, label) in app_logging.LEVELS.items():
             self.log_level_box.addItem(label, name)
@@ -128,7 +128,7 @@ class SettingsDialog(QDialog):
         form.addRow(label, self.log_level_box)
 
         path_label = QLabel(str(app_logging.log_file()), page)
-        path_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        path_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         path_label.setWordWrap(True)
         path_label.setToolTip("A naplófájl helye. A tartalma a Súgó → Alkalmazásnapló ablakban nézhető meg.")
         self.log_path_label = path_label

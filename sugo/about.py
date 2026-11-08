@@ -4,7 +4,8 @@ from __future__ import annotations
 import sys
 from html import escape
 
-from PyQt5.QtCore import PYQT_VERSION_STR, QT_VERSION_STR
+import PySide6
+from PySide6.QtCore import qVersion
 
 from .build_info import build_info
 from .config import APP_NAME, APP_VERSION
@@ -25,7 +26,7 @@ def about_html(info: dict | None = None) -> str:
         parts.append(f"<p>Build: {escape(' · '.join(build))}{branch}</p>")
     parts += [
         "<p>Magyar nyelvű Debian / Linux súgó és tudásbázis.</p>",
-        f"<p>Python {sys.version.split()[0]} · Qt {QT_VERSION_STR} · PyQt {PYQT_VERSION_STR}"
+        f"<p>Python {sys.version.split()[0]} · Qt {qVersion()} · PySide {PySide6.__version__}"
         f" · adatbázis-séma v{SCHEMA_VERSION}</p>",
         "<p>Készítette: Szabó Gergely</p>",
     ]

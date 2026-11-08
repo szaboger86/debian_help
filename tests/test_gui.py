@@ -10,9 +10,9 @@ from unittest import mock
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from PyQt5.QtCore import QSettings, QStandardPaths, Qt, QUrl  # noqa: E402
-from PyQt5.QtGui import QImage, QTextCursor  # noqa: E402
-from PyQt5.QtWidgets import QAbstractItemView, QApplication, QMessageBox  # noqa: E402
+from PySide6.QtCore import QSettings, QStandardPaths, Qt, QUrl  # noqa: E402
+from PySide6.QtGui import QPalette, QImage, QTextCursor  # noqa: E402
+from PySide6.QtWidgets import QAbstractItemView, QApplication, QMessageBox  # noqa: E402
 
 app = QApplication.instance() or QApplication([])
 app.setOrganizationName("debian-sugo-test")
@@ -39,7 +39,7 @@ class GuiTestCase(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.dir = Path(self._tmp.name)
         QSettings().clear()
-        QSettings.setPath(QSettings.NativeFormat, QSettings.UserScope, str(self.dir / "qs"))
+        QSettings.setPath(QSettings.Format.NativeFormat, QSettings.Scope.UserScope, str(self.dir / "qs"))
         app_logging.setup_logging("DEBUG", self.dir / "logs", console=False)
         self.store = Store.create(self.dir / "t.db", name="Teszt")        # a program munka-adatbázisa
         populate_sample(self.store)
@@ -63,7 +63,7 @@ class GuiTestCase(unittest.TestCase):
         raise AssertionError(f"nincs ilyen elem: {title}")
 
     def edit_append(self, text):
-        self.v.browser.moveCursor(QTextCursor.End)
+        self.v.browser.moveCursor(QTextCursor.MoveOperation.End)
         self.v.browser.insertPlainText(text)
 
 
@@ -124,8 +124,8 @@ class TestEditing(GuiTestCase):
     def test_formatting_survives_save(self):
         self.v.start_editing()
         c = self.v.browser.textCursor()
-        c.movePosition(QTextCursor.Start)
-        c.movePosition(QTextCursor.Right, QTextCursor.KeepAnchor, 4)
+        c.movePosition(QTextCursor.MoveOperation.Start)
+        c.movePosition(QTextCursor.MoveOperation.Right, QTextCursor.MoveMode.KeepAnchor, 4)
         self.v.browser.setTextCursor(c)
         self.v.toolbar.act_underline.trigger()
         self.v.finish_editing()
@@ -136,7 +136,7 @@ class TestEditing(GuiTestCase):
         original = self.win.store.page_html(self.v.node_id)
         self.v.start_editing()
         self.edit_append("ELVETENDŐ")
-        with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.Yes):
+        with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes):
             self.v.cancel_editing()
         self.assertFalse(self.v.edit_mode)
         self.assertEqual(self.win.store.page_html(self.v.node_id), original)
@@ -185,7 +185,7 @@ class TestEditing(GuiTestCase):
 class TestImages(GuiTestCase):
     def make_png(self, name="kep.png", w=40, h=20):
         path = self.dir / name
-        img = QImage(w, h, QImage.Format_RGB32)
+        img = QImage(w, h, QImage.Format.Format_RGB32)
         img.fill(0xFF3366)
         img.save(str(path))
         return path
@@ -280,19 +280,19 @@ class TestTree(GuiTestCase):
         store = self.win.store
         folder = self.page_id("Első lépések")
         welcome = self.page_id("Üdvözöllek!")
-        self.t._on_dropped(welcome, folder, QAbstractItemView.OnItem)       # mappára: bele, a végére
+        self.t._on_dropped(welcome, folder, QAbstractItemView.DropIndicatorPosition.OnItem)       # mappára: bele, a végére
         self.assertEqual(store.get_node(welcome).parent_id, folder)
         kids = [n.id for n in store.children(folder)]
         self.assertEqual(kids[-1], welcome)
         first = kids[0]
-        self.t._on_dropped(welcome, first, QAbstractItemView.AboveItem)     # az első elé
+        self.t._on_dropped(welcome, first, QAbstractItemView.DropIndicatorPosition.AboveItem)     # az első elé
         self.assertEqual(store.children(folder)[0].id, welcome)
-        self.t._on_dropped(welcome, None, QAbstractItemView.OnViewport)     # üres helyre: gyökér
+        self.t._on_dropped(welcome, None, QAbstractItemView.DropIndicatorPosition.OnViewport)     # üres helyre: gyökér
         self.assertIsNone(store.get_node(welcome).parent_id)
 
     def test_drop_folder_into_itself_ignored(self):
         folder = self.page_id("Első lépések")
-        self.t._on_dropped(folder, folder, QAbstractItemView.OnItem)
+        self.t._on_dropped(folder, folder, QAbstractItemView.DropIndicatorPosition.OnItem)
         self.assertIsNone(self.win.store.get_node(folder).parent_id)
 
     def test_search_filter(self):
@@ -373,7 +373,7 @@ class TestDatabaseMenu(GuiTestCase):
         target = self.dir / "van.db"
         with Store.create(target, name="Régi") as old:
             old.add_page(None, "Régi lap", "<p>régi</p>")
-        with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.Yes) as ask:
+        with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes) as ask:
             self.assertTrue(self.win.save_database_as(target))
         ask.assert_called_once()
         self.assertIn("súgó-adatbázis", ask.call_args[0][2])              # a kérdés megmondja, mit ír felül
@@ -385,14 +385,14 @@ class TestDatabaseMenu(GuiTestCase):
     def test_save_over_existing_declined_keeps_file(self):
         target = self.dir / "van.db"
         target.write_bytes(b"VALAMI-FONTOS")
-        with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.No):
+        with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.No):
             self.assertFalse(self.win.save_database_as(target))
         self.assertEqual(target.read_bytes(), b"VALAMI-FONTOS")
 
     def test_confirm_text_warns_when_file_is_not_a_database(self):
         target = self.dir / "jegyzet.db"
         target.write_text("sima szöveg")
-        with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.No) as ask:
+        with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.No) as ask:
             self.win.save_database_as(target)
         self.assertIn("NEM súgó-adatbázis", ask.call_args[0][2])
 
@@ -405,7 +405,7 @@ class TestDatabaseMenu(GuiTestCase):
     def test_save_suffix_added_and_existing_checked_after_suffix(self):
         existing = self.dir / "cel.db"
         existing.write_bytes(b"x")
-        with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.No) as ask:
+        with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.No) as ask:
             self.win.save_database_as(self.dir / "cel")                     # "cel" -> "cel.db" létezik
         ask.assert_called_once()
         self.assertEqual(existing.read_bytes(), b"x")
@@ -599,7 +599,7 @@ class TestReplaceFromFile(GuiTestCase):
         old = self.win.store.page_html(page)
         src = self.dir / "eredeti.html"
         src.write_text("<h1>ERETEDI-CIM</h1><p style='color:red'>eredeti szöveg</p>", encoding="utf-8")
-        with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.Yes):
+        with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes):
             self.assertTrue(self.win.replace_page_from_file(src))
         self.assertIn("ERETEDI-CIM", self.v.browser.toPlainText())
         self.assertIn("eredeti szöveg", self.win.store.page_html(page))
@@ -611,11 +611,11 @@ class TestReplaceFromFile(GuiTestCase):
         before = self.win.store.page_html(page)
         src = self.dir / "x.html"
         src.write_text("<p>x</p>", encoding="utf-8")
-        with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.No):
+        with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.No):
             self.assertFalse(self.win.replace_page_from_file(src))
         bad = self.dir / "bin.html"
         bad.write_bytes(b"\xff\xfe\x00\x80")                                       # nem UTF-8
-        with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.Yes), \
+        with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes), \
                 mock.patch.object(QMessageBox, "critical") as crit:
             self.assertFalse(self.win.replace_page_from_file(bad))
         crit.assert_called_once()
@@ -784,7 +784,7 @@ class TestHomePage(GuiTestCase):
         self.assertTrue(self.t.item_for(self.page_id("Első lépések")).isExpanded())
         self.win.go_home()
         for item in self.t._iter_items():
-            if item.data(0, Qt.UserRole + 1) == "folder":
+            if item.data(0, Qt.ItemDataRole.UserRole + 1) == "folder":
                 self.assertFalse(item.isExpanded(), item.text(0))
         self.assertEqual(self.v.title, "Üdvözöllek!")
 
@@ -831,7 +831,7 @@ class TestHomePage(GuiTestCase):
 
 class TestToolbarModes(GuiTestCase):
     def all_ribbon_buttons(self):
-        from PyQt5.QtWidgets import QToolButton
+        from PySide6.QtWidgets import QToolButton
         return [b for i in range(self.win.ribbon.stack.count())
                 for b in self.win.ribbon.stack.widget(i).findChildren(QToolButton)]
 
@@ -852,7 +852,7 @@ class TestToolbarModes(GuiTestCase):
         self.assertFalse(w.ribbon.isVisible())
         self.assertTrue(w.action_mode_menubar.isChecked() and not w.action_mode_ribbon.isChecked())
         self.assertLessEqual(w.classic_toolbar.iconSize().height(), 20)               # kisebb gombok
-        self.assertEqual(w.classic_toolbar.toolButtonStyle(), Qt.ToolButtonTextBesideIcon)
+        self.assertEqual(w.classic_toolbar.toolButtonStyle(), Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.assertEqual([a.iconText() for a in w.classic_toolbar.actions()], ["Kezdőoldal"])
 
     def test_switching_to_ribbon_replaces_menubar_and_is_remembered(self):
@@ -895,7 +895,7 @@ class TestToolbarModes(GuiTestCase):
         self.assertIn(self.win.action_home, self.win.classic_toolbar.actions())
         self.assertIn(self.win.action_home, self.win.ribbon.tab_actions())
         first_tab_page = self.win.ribbon.stack.widget(0)
-        from PyQt5.QtWidgets import QToolButton
+        from PySide6.QtWidgets import QToolButton
         self.assertIs(first_tab_page.findChildren(QToolButton)[0].defaultAction(), self.win.action_home)
         self.win.open_topic(self.page_id("Billentyűparancsok"))
         self.win.classic_toolbar.widgetForAction(self.win.action_home).click()
@@ -962,10 +962,10 @@ class TestToolbarModes(GuiTestCase):
             self.assertIn(action, window_actions, action.text())
 
     def test_ctrl_e_works_in_ribbon_mode(self):
-        from PyQt5.QtTest import QTest
+        from PySide6.QtTest import QTest
         self.win.set_toolbar_mode("ribbon")
         self.win.activateWindow()
-        QTest.keyClick(self.win, Qt.Key_E, Qt.ControlModifier)
+        QTest.keyClick(self.win, Qt.Key.Key_E, Qt.KeyboardModifier.ControlModifier)
         if not self.v.edit_mode:                            # képernyő nélküli platformon az aktiválás nem mindig megy
             self.skipTest("a billentyű-szimuláció ezen a platformon nem érhető el")
         self.assertTrue(self.v.edit_mode)
@@ -1048,8 +1048,8 @@ class TestLoggingIntegration(GuiTestCase):
     def test_actions_open_the_dialogs(self):
         from sugo.info_dialogs import DbInfoDialog, LogDialog
         opened = []
-        with mock.patch.object(DbInfoDialog, "exec_", lambda d: opened.append(("db", d)) or 0), \
-                mock.patch.object(LogDialog, "exec_", lambda d: opened.append(("log", d)) or 0):
+        with mock.patch.object(DbInfoDialog, "exec", lambda d: opened.append(("db", d)) or 0), \
+                mock.patch.object(LogDialog, "exec", lambda d: opened.append(("log", d)) or 0):
             self.win.action_db_info.trigger()
             self.win.action_log.trigger()
         self.assertEqual([k for k, _d in opened], ["db", "log"])
@@ -1111,12 +1111,12 @@ class TestSettingsDialog(GuiTestCase):
         dialog.theme_box.setCurrentIndex(dialog.theme_box.findData("dark"))
         dialog.theme_box.activated.emit(dialog.theme_box.currentIndex())
         self.assertEqual(QSettings().value("theme"), "dark")
-        self.assertLess(app.palette().color(app.palette().Window).lightness(), 128)
+        self.assertLess(app.palette().color(QPalette.ColorRole.Window).lightness(), 128)
         reopened = SettingsDialog(self.win)
         self.assertEqual(reopened.theme_box.currentData(), "dark")
         dialog.theme_box.setCurrentIndex(dialog.theme_box.findData("light"))
         dialog.theme_box.activated.emit(dialog.theme_box.currentIndex())
-        self.assertGreater(app.palette().color(app.palette().Window).lightness(), 128)
+        self.assertGreater(app.palette().color(QPalette.ColorRole.Window).lightness(), 128)
 
     def test_show_settings_wires_theme_signal(self):
         captured = {}
@@ -1127,7 +1127,7 @@ class TestSettingsDialog(GuiTestCase):
             dlg.theme_box.activated.emit(dlg.theme_box.currentIndex())
             return 0
 
-        with mock.patch.object(SettingsDialog, "exec_", fake_exec):
+        with mock.patch.object(SettingsDialog, "exec", fake_exec):
             self.win.show_settings()
         self.assertEqual(QSettings().value("theme"), "dark")
 
@@ -1147,7 +1147,7 @@ class TestSettingsDialog(GuiTestCase):
             dlg.toolbar_box.setCurrentIndex(dlg.toolbar_box.findData("ribbon"))
             dlg.toolbar_box.activated.emit(dlg.toolbar_box.currentIndex())
             return 0
-        with mock.patch.object(SettingsDialog, "exec_", fake_exec):
+        with mock.patch.object(SettingsDialog, "exec", fake_exec):
             self.win.show_settings()
         self.assertTrue(self.win.ribbon.isVisible())
 

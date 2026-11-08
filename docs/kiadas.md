@@ -25,4 +25,4 @@ git merge --ff-only dev`, majd `git checkout main && git merge --ff-only preview
 - Telepített példányban nincs `.git`, ezért a build közben a szkript a **staging mappába** írja a `sugo/_build_stamp.py`
   fájlt (`BRANCH`, `COMMIT`, `DATE`, `CHANNEL`); a program ezt olvassa a git helyett (`sugo/build_info.py`).
   A fájl a `.gitignore`-ban van, a repóba nem kerül.
-- A `requirements.txt` csak a PyQt5-öt tartalmazza (a Qt6-os átállás után PySide6).
+- A `requirements.txt` a `PySide6-Essentials` és a `shiboken6` Debian 13-mal egyező verzióját (6.8.2.1) tartalmazza; a `.deb` a rendszer `python3-pyside6.qtcore/qtgui/qtwidgets` csomagjaira épüljön, a verzió-megkötés a fejlesztői környezetnek szól.
