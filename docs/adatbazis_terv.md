@@ -19,23 +19,51 @@ fájlban él. A program telepítés után üres adatbázissal indul; bármelyik 
 - `nodes(id, parent_id, kind['folder'|'page'], title, sort_order, html, created_at, updated_at, deleted_at)`
   – `deleted_at` ≠ NULL → Kukában (a részfa azonos időbélyeget kap, így együtt állítható vissza)
 - `snapshots(id, node_id, html, saved_at)` – oldalanként max. 10, régebbiek törlődnek
-- `assets(id, name, mime, data BLOB, sha256 UNIQUE)` – képek; HTML-ben `sugo-asset://<id>`
+- `assets(id, name, mime, data BLOB, sha256 UNIQUE)` – képek; HTML-ben `sugo-asset:<id>`
 - `nodes_fts` – FTS5 index (cím + sima szöveg, `unicode61 remove_diacritics 2`: ékezetfüggetlen, szókezdet-egyezés); a sima szöveget a `html_to_text()` adja, külön oszlop a `nodes`-ban nincs
 
 ## Lépések (mindegyik külön tesztelhető)
 1. ✅ KÉSZ – `sugo/store.py` – létrehozás/megnyitás, migráció, mappa/oldal CRUD, snapshot, Kuka, assets, FTS. GUI nélküli tesztek: `.venv/bin/python -m unittest -v` (49 teszt, `tests/test_store.py`).
 2. ✅ KÉSZ – `sugo/importer.py` (menüfa szerinti és tetszőleges mappa-import, képek → assets, atomikus), `sugo/sample_help.py` (5 oldalas példa-súgó), `tools/import_sources.py <cél.db> [--sample]`. A mostani tartalom importálva: `debian-sugo-import.db` (10 mappa, 27 oldal, 1 kép; a fájl a `.gitignore`-ban van). Tesztek: 64 összesen (`tests/`).
-3. Témafa az adatbázisból + helyi menü (új oldal/mappa, átnevezés, törlés→Kuka, húzásos áthelyezés), Kuka nézet.
-4. `DocumentView` oldalazonosítóra váltása; `loadResource` a `sugo-asset://` képekhez; „Kép beszúrása"; „Korábbi állapot visszaállítása".
-5. Fájl menü: Új adatbázis (példával / üresen), Megnyitás, Mentés másként (SQLite backup API), Legutóbbiak, Importálás mappából, Exportálás HTML-mappába. Első indításkor: `~/.local/share/debian-sugo/sugo.db`.
-6. FTS keresés a keresősávba kötve (a mostani fájlolvasós szűrő helyett).
+3. ✅ KÉSZ – Témafa az adatbázisból + helyi menü (új oldal/mappa, átnevezés, törlés→Kuka, húzásos áthelyezés), Kuka nézet.
+4. ✅ KÉSZ – `DocumentView` oldalazonosítóra váltása; `loadResource` a `sugo-asset:` képekhez; „Kép beszúrása"; „Korábbi állapot visszaállítása".
+5. ✅ KÉSZ – Fájl menü: Új adatbázis (példával / üresen), Megnyitás, Mentés másként (SQLite backup API), Legutóbbiak, Importálás mappából, Exportálás HTML-mappába. Első indításkor: `~/.local/share/debian-sugo/sugo.db`.
+6. ✅ KÉSZ – FTS keresés a keresősávba kötve (a mostani fájlolvasós szűrő helyett).
 
 ## Megjegyzések
 - A `content.py` a lépések végén csak importálási minta marad.
 - Mentés előtti `.bak` fájlok helyett az adatbázis-snapshotok veszik át a szerepet.
 - Biztonsági mentés: a felhasználó adata a `.db` fájl – a program „Mentés másként"-nel másolatot ad.
 
-## Függő teendők
-- A példa-súgó szövege (`sugo/sample_help.py`) a *tervezett* Fájl-menüt és a Kukát írja le: az 5. lépés után egyeztetni a valósággal.
-- Importkor a hiányzó fájlok helyén (Crysis, GTA SA/VC, HP Titkok Kamrája, Szoftverforrások, CSS) üres, címsoros oldal jön létre; a menüfában nem szereplő `games/games.html` és `python/python.html` a „Besorolatlan" mappába kerül.
-- Tanulság: a Qt Markdown-importja eldobja az üres alt-szövegű képeket (`![](x.png)`); a `tools/md_to_html.py` ezt már kezeli.
+## Állapot (a 6 lépés kész, 105 teszt)
+Az alkalmazás teljesen az adatbázisból dolgozik (`sugo/app.py`: parancssori fájl → utoljára használt → alap
+`~/.local/share/debian-sugo/sugo.db`, hiányzó esetén új, példa-súgóval). Menük: **Fájl** (Új adatbázis, Adatbázis betöltése,
+Legutóbbi adatbázisok, Adatbázis mentése (.db), Importálás mappából, Exportálás HTML-mappába, Adatbázis ürítése (teszteléshez)), **Oldal** (új oldal/mappa, átnevezés,
+törlés→Kuka, szerkesztés/mentés/kész/elvetés, Korábbi állapotok, Kuka). Fában: jobb klikk, F2, Del, húzás.
+
+## Jó tudni
+- Képhivatkozás: `sugo-asset:<id>` (NEM `sugo-asset://<id>`: a Qt a számot IP-címnek venné). A régi alakot a `parse_asset_url` még érti, de a Qt-n átmenve elromlik – régi importokat újra kell generálni.
+- A Qt Markdown-importja eldobja az üres alt-szövegű képeket (`![](x.png)`); a `markdown_to_html` ezt kezeli.
+- Mentetlenül beszúrt képek az adatbázis lezárásakor takarítódnak (`remove_unused_assets`).
+- `odfpy` már nem kell (nincs .odt olvasás); a `requirements.txt` csak PyQt5.
+- Importkor a hiányzó fájlok helyén üres, címsoros oldal jön létre; a menüfában nem szereplő fájlok a „Besorolatlan" mappába kerülnek.
+
+## Eredeti (kézzel írt) HTML oldalak visszaállítása
+- Az eredetik: `archive_html/` (12 nem üres oldal) és a git első commitja (`73fabeb`). A `backup/sources` a már átalakított változatokat tartalmazza, nem az eredetieket.
+- `tools/restore_original_html.py <db> [--dry-run] [--only CÍM ...]`: a menüpont-címek szerint (tartalom-egyezéssel is) az eredeti oldalt új mentésként a helyére teszi; a régi állapot a „Korábbi állapotok" között marad. Idempotens.
+- Oldal menü → **Tartalom cseréje fájlból…**: egy oldal tartalmát egy tetszőleges HTML fájléra cseréli (ugyanígy, előzménnyel).
+- Az eredeti oldalak világos hátteret égetnek be: sötét témában világos „lap" látszik. Az első szerkesztés/mentés után a Qt a saját formájára írja át őket (a kinézet marad, a szerkezet – pl. kódblokkok – szétesik).
+- `Store.open` idegen fájlhoz nem nyúl: előbb csak olvasva (`immutable=1`) ellenőriz, és csak utána állít journal_mode-ot.
+
+## Kezelőfelület (a tesztelés után)
+- Minden menüponthoz, gombhoz, eszköztár-elemhez és a fához tooltip tartozik (a menükben is látszik, és az állapotsorban is).
+- Az alsó gombsor (Mentés / Kész / Mégse) csak szerkesztés közben látszik; a szerkesztés indítása az **Oldal → Szerkesztés** (Ctrl+E). A *Mentés* gomb továbbra is csak az oldal módosításait menti (az adatbázist az **Adatbázis mentése…** másolja).
+- **Adatbázis ürítése** (Fájl menü, teszteléshez): `Store.clear_all()` – oldalak, mappák, előzmények, képek, Kuka végleg törlődnek, a fájl VACUUM-mal összehúzódik; a név és a séma marad. Megerősítést kér.
+- **Adatbázis mentése… létező fájlra:** megerősítés után felülírja (alapból „Nem"; a kérdés megmondja, súgó-adatbázist vagy más fájlt ír-e felül). A mentés ideiglenes fájlba készül, és csak sikeres befejezés után cserélődik a cél (`Store.backup_to(..., overwrite=True)`), ezért hiba esetén a régi fájl érintetlen marad. A megnyitott adatbázisra magára nem menthető.
+
+## Munka-adatbázis modell (a tesztelés után módosítva)
+- A program **saját munka-adatbázisa** (`~/.local/share/debian-sugo/sugo.db`) tartalmazza az élő tartalmat; a szerkesztés mindig ebbe ír, újraindítás után is megmarad.
+- **Adatbázis betöltése** = a .db fájl tartalma *bemásolódik* a munka-adatbázisba (`Store.replace_with`, SQLite backup API); a fájlhoz nem nyúl. **Adatbázis mentése** = a munka-adatbázis kiírása .db fájlba (`backup_to`, létező fájlnál megerősítéssel). **Adatbázis ürítése** és **Új adatbázis** csak a munka-adatbázist érinti. A .db fájlok tehát csak a Mentésre változnak.
+- Nem mentett munka védelme: a tartalom ujjlenyomata (`Store.fingerprint`) összevetve a legutóbbi betöltéskor/mentéskor megjegyzettel (`meta.synced_*`, újraindítás után is él). Ha eltér, a Betöltés / Új / Ürítés előtt figyelmeztet, és felajánlja az előzetes mentést. Az ablak címe mutatja a hozzákötött fájlt és a „nem mentett változásokkal" állapotot.
+- Indítás: mindig a munka-adatbázissal (hiányában új, példa-súgóval). `debian-sugo.py fájl.db`: a fájl betöltése a programba (a fenti figyelmeztetéssel).
+- Korábban a betöltött fájl volt az élő adatbázis, ezért az ürítés közvetlenül a fájlt törölte – ez volt a hiba.

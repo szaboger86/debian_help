@@ -1,7 +1,10 @@
 """Mentés: a szerkesztett dokumentum Qt-s HTML-ként (ugyanúgy, mint a Szoftver-Tervező Naplója)."""
 import re
 
-from PyQt5.QtGui import QTextDocument
+from pathlib import Path
+
+from PyQt5.QtGui import QBrush, QColor, QTextCharFormat, QTextCursor, QTextDocument, QTextFormat
+from PyQt5.QtWidgets import QTextBrowser
 
 _BODY_FONT = re.compile(r"font-family:'[^']*';\s*font-size:[\d.]+pt;\s*")
 
@@ -36,3 +39,33 @@ def new_page_html(title: str) -> str:
     doc = QTextDocument()
     doc.setMarkdown(f"# {title}\n")
     return export_html(doc)
+
+
+_CODE_BG = QBrush(QColor(128, 128, 128, 48))   # átlátszó szürke: világos és sötét témán is jó
+
+
+def _style_code_blocks(doc: QTextDocument) -> None:
+    """A Markdown kódblokkok (```) fix szélességű betűt és háttérszínt kapnak (a Qt 5 ezt nem adja)."""
+    mono = QTextCharFormat()
+    mono.setFontFamily("Monospace")
+    mono.setFontFixedPitch(True)
+    block = doc.begin()
+    while block.isValid():
+        if block.blockFormat().hasProperty(QTextFormat.BlockCodeFence):
+            cur = QTextCursor(block)
+            bf = block.blockFormat()
+            bf.setBackground(_CODE_BG)
+            cur.setBlockFormat(bf)
+            cur.movePosition(QTextCursor.EndOfBlock, QTextCursor.KeepAnchor)
+            cur.mergeCharFormat(mono)
+        block = block.next()
+
+
+def markdown_to_html(markdown: str, base_dir: Path | None = None) -> str:
+    """Markdown -> a program saját (Qt-s) HTML-je."""
+    view = QTextBrowser()
+    if base_dir is not None:
+        view.setSearchPaths([str(base_dir)])
+    view.setMarkdown(markdown.replace("![](", "![kép]("))   # a Qt eldobja az üres alt-szövegű képeket
+    _style_code_blocks(view.document())
+    return export_html(view.document())

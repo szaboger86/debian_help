@@ -1,145 +1,184 @@
-"""Jobb oldali panel: dokumentum megjelenítése és helyben szerkesztése (Qt-s HTML)."""
-import shutil
+"""Jobb oldali panel: az adatbázisban lévő oldal megjelenítése és helyben szerkesztése."""
+from __future__ import annotations
+
+import mimetypes
 from datetime import datetime
 from pathlib import Path
 
 from PyQt5.QtCore import pyqtSignal
+from PyQt5.QtGui import QImage, QTextImageFormat
 from PyQt5.QtWidgets import (
-    QHBoxLayout, QLabel, QMessageBox, QPushButton, QTextBrowser, QVBoxLayout, QWidget,
+    QFileDialog, QHBoxLayout, QLabel, QMessageBox, QPushButton, QTextBrowser, QVBoxLayout, QWidget,
 )
 
-from .html_export import export_html, new_page_html
+from .html_export import export_html
 from .richtext_toolbar import RichTextToolbar
+from .store import Store, StoreError, asset_url, parse_asset_url
 
-try:  # .odt olvasáshoz (pip install odfpy)
-    from odf.opendocument import load as odf_load
-    from odf.text import P as ODF_P
-    ODF_OK = True
-except ImportError:
-    ODF_OK = False
+MAX_IMAGE_WIDTH = 700       # ennél szélesebb képet beszúráskor ide kicsinyítünk
+
+
+class StoreBrowser(QTextBrowser):
+    """QTextBrowser, ami a sugo-asset:<id> képeket az adatbázisból tölti be."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.store: Store | None = None
+
+    def loadResource(self, rtype, url):
+        asset_id = parse_asset_url(url.toString())
+        if asset_id is not None and self.store is not None:
+            try:
+                image = QImage.fromData(self.store.get_asset(asset_id).data)
+            except StoreError:
+                image = QImage()
+            if not image.isNull():
+                return image
+        return super().loadResource(rtype, url)
 
 
 class DocumentView(QWidget):
-    """Megjelenítő + szerkesztő. Szerkesztés csak .html oldalakra engedélyezett.
+    """Megjelenítő + szerkesztő egy adatbázis-oldalhoz.
 
     A szerkesztés helyben történik (WYSIWYG), formázó eszköztárral, a Szoftver-Tervező
-    Naplójához hasonlóan: mentéskor a tartalom Qt-s HTML-ként íródik vissza, a régi
-    állapotról .bak másolat készül.
+    Naplójához hasonlóan. Mentéskor az oldal Qt-s HTML-je az adatbázisba kerül, az előző
+    állapotok az előzményekben maradnak (oldalanként az utolsó 10).
     """
 
     state_changed = pyqtSignal()        # szerkesztési állapot / szerkeszthetőség változott
     message = pyqtSignal(str, int)      # állapotsor-üzenet (szöveg, ms; 0 = marad)
+    saved = pyqtSignal(int)             # oldal mentve (node_id)
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.current_path = None
-        self.current_title = ""
+        self.store: Store | None = None
+        self.node_id: int | None = None
+        self.title = ""
         self.edit_mode = False
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
 
-        self.browser = QTextBrowser(self)
+        self.browser = StoreBrowser(self)
         self.browser.setProperty("editing", False)
 
         self.toolbar = RichTextToolbar(self.browser, self)
+        self.toolbar.image_requested.connect(self.insert_image)
         self.toolbar.hide()
 
-        self.edit_button = QPushButton("Szerkesztés", self)
-        self.edit_button.clicked.connect(self.start_editing)
+        # A gombsor csak szerkesztés közben látszik; a szerkesztés indítása az Oldal menüben
+        # (Szerkesztés, Ctrl+E) van, mert ritkán kell.
         self.save_button = QPushButton("Mentés", self)
+        self.save_button.setToolTip(
+            "Az oldal módosításainak mentése az adatbázisba (Ctrl+S).\n"
+            "Az előző állapot a Korábbi állapotok között megmarad, a szerkesztésben maradsz.")
         self.save_button.clicked.connect(self.save_current)
         self.done_button = QPushButton("Kész", self)
-        self.done_button.setToolTip("Mentés és kilépés a szerkesztésből")
+        self.done_button.setToolTip("Mentés és kilépés a szerkesztésből (Ctrl+Enter)")
         self.done_button.clicked.connect(self.finish_editing)
         self.cancel_button = QPushButton("Mégse", self)
-        self.cancel_button.setToolTip("Módosítások elvetése")
+        self.cancel_button.setToolTip("A mentetlen módosítások elvetése és kilépés a szerkesztésből")
         self.cancel_button.clicked.connect(self.cancel_editing)
         self.status_label = QLabel("", self)
-        buttons = QHBoxLayout()
+        self.status_label.setToolTip("Az oldal mentési állapota")
+        self.edit_bar = QWidget(self)
+        buttons = QHBoxLayout(self.edit_bar)
+        buttons.setContentsMargins(0, 0, 0, 0)
         buttons.addWidget(self.status_label)
         buttons.addStretch(1)
-        for b in (self.edit_button, self.save_button, self.done_button, self.cancel_button):
+        for b in (self.save_button, self.done_button, self.cancel_button):
             buttons.addWidget(b)
         self.browser.document().modificationChanged.connect(self._on_modification_changed)
 
         layout.addWidget(self.toolbar)
         layout.addWidget(self.browser, 1)
-        layout.addLayout(buttons)
+        layout.addWidget(self.edit_bar)
+        self.clear()
+
+    # ------------------------------------------------------------------
+    # Adatbázis, állapot
+    # ------------------------------------------------------------------
+    def set_store(self, store: Store | None) -> None:
+        self.store = store
+        self.browser.store = store
+        self.node_id = None
+        self.set_edit_mode(False)
+        self.clear()
+
+    def clear(self, hint: str | None = None) -> None:
+        """Nincs megnyitott oldal."""
+        self.node_id = None
+        self.title = ""
+        text = hint or ("Válassz egy oldalt a bal oldali fából. Új oldal: Ctrl+N. "
+                        "Szerkesztés: Oldal menü → Szerkesztés (Ctrl+E).")
+        self.browser.setHtml(f"<p><i>{text}</i></p>")
+        self.browser.document().setModified(False)
         self._update_ui()
 
-    # ------------------------------------------------------------------
-    # Állapot
-    # ------------------------------------------------------------------
-    def exists(self):
-        return self.current_path is not None and self.current_path.exists()
+    def is_editable(self) -> bool:
+        if self.store is None or self.node_id is None:
+            return False
+        try:
+            node = self.store.get_node(self.node_id)
+        except StoreError:
+            return False
+        return node.kind == "page" and node.deleted_at is None
 
-    def is_editable(self):
-        return self.exists() and self.current_path.suffix == ".html"
-
-    def can_create(self):
-        return (self.current_path is not None and not self.current_path.exists()
-                and self.current_path.suffix == ".html")
-
-    def is_modified(self):
+    def is_modified(self) -> bool:
         return self.edit_mode and self.browser.document().isModified()
 
-    def _update_ui(self):
-        creatable = self.can_create()
-        self.edit_button.setText("Létrehozás" if creatable else "Szerkesztés")
-        self.edit_button.setVisible(not self.edit_mode)
-        self.edit_button.setEnabled(self.is_editable() or creatable)
-        self.edit_button.setToolTip(
-            "" if (self.is_editable() or creatable)
-            else "Csak .html oldal szerkeszthető")
-        for b in (self.save_button, self.done_button, self.cancel_button):
-            b.setVisible(self.edit_mode)
+    def _update_ui(self) -> None:
+        self.edit_bar.setVisible(self.edit_mode)
         self.toolbar.setVisible(self.edit_mode)
         if not self.edit_mode:
             self.status_label.setText("")
         self.state_changed.emit()
 
-    def _on_modification_changed(self, modified):
+    def _on_modification_changed(self, modified: bool) -> None:
         if self.edit_mode and modified:
             self.status_label.setText("● Módosítva (nincs mentve)")
 
     # ------------------------------------------------------------------
     # Betöltés
     # ------------------------------------------------------------------
-    def load_file(self, path: Path, title: str = ""):
-        """Fájl megjelenítése. Hiányzó .md esetén létrehozási lehetőséget kínál."""
-        self.current_path = path
-        self.current_title = title or path.stem
-        doc = self.browser
-        doc.setSearchPaths([str(path.parent)])   # relatív képekhez
+    def load_node(self, node_id: int) -> None:
+        """Egy oldal megjelenítése az adatbázisból."""
         try:
-            if not path.exists():
-                note = ("Ez az oldal még nem létezik. A <b>Létrehozás</b> gombbal elkészítheted."
-                        if path.suffix == ".html" else "A fájl nem található.")
-                doc.setHtml(f"<h1>{self.current_title}</h1><p>{note}</p>")
-            elif path.suffix == ".html":
-                doc.setHtml(path.read_text(encoding="utf-8"))
-            elif path.suffix == ".md":        # régi Markdown: csak olvasható
-                doc.setMarkdown(path.read_text(encoding="utf-8"))
-            elif path.suffix == ".odt":
-                if ODF_OK:
-                    d = odf_load(path.as_posix())
-                    doc.setPlainText("".join(p.text_content() + "\n\n"
-                                             for p in d.getElementsByType(ODF_P)))
-                else:
-                    doc.setPlainText("Az 'odfpy' könyvtár hiányzik.")
-            else:
-                doc.setPlainText("A fájl formátuma nem támogatott.")
-        except Exception as e:  # olvasási / kódolási hiba
-            QMessageBox.critical(self, "Hiba", f"A fájl olvasási hibája: {e}")
-            doc.setPlainText("Hiba a fájl olvasásakor.")
-        doc.document().setModified(False)
+            node = self.store.get_node(node_id)
+            html = self.store.page_html(node_id) if node.kind == "page" else ""
+        except StoreError as e:
+            self.clear(str(e))
+            return
+        self.node_id = node_id
+        self.title = node.title
+        self.browser.setHtml(html)
+        self.browser.document().setModified(False)
         self._update_ui()
+
+    def reload(self) -> None:
+        """A jelenlegi oldal újratöltése (pl. előzmény visszaállítása után)."""
+        if self.node_id is not None:
+            self.set_edit_mode(False)
+            self.load_node(self.node_id)
+
+    def refresh_after_structure_change(self) -> None:
+        """Fa-művelet után: ha az oldal törlődött, kiürül a nézet; átnevezés esetén a cím frissül."""
+        if self.node_id is None or self.store is None:
+            return
+        try:
+            node = self.store.get_node(self.node_id)
+        except StoreError:
+            node = None
+        if node is None or node.deleted_at is not None:
+            self.set_edit_mode(False)
+            self.clear()
+        else:
+            self.title = node.title
 
     # ------------------------------------------------------------------
     # Szerkesztés
     # ------------------------------------------------------------------
-    def set_edit_mode(self, enabled: bool):
+    def set_edit_mode(self, enabled: bool) -> None:
         self.edit_mode = enabled
         b = self.browser
         b.setReadOnly(not enabled)
@@ -151,23 +190,13 @@ class DocumentView(QWidget):
             b.setFocus()
         self._update_ui()
 
-    def start_editing(self):
-        if self.edit_mode:
-            return
-        if self.can_create():
-            try:
-                self.current_path.parent.mkdir(parents=True, exist_ok=True)
-                self.current_path.write_text(new_page_html(self.current_title), encoding="utf-8")
-            except OSError as e:
-                QMessageBox.critical(self, "Hiba", f"Az oldal nem hozható létre: {e}")
-                return
-            self.load_file(self.current_path, self.current_title)
-        if not self.is_editable():
+    def start_editing(self) -> None:
+        if self.edit_mode or not self.is_editable():
             return
         self.set_edit_mode(True)
-        self.message.emit(f"Szerkesztés: {self.current_path.name}", 0)
+        self.message.emit(f"Szerkesztés: {self.title}", 0)
 
-    def cancel_editing(self):
+    def cancel_editing(self) -> None:
         if not self.edit_mode:
             return
         if self.is_modified():
@@ -178,46 +207,43 @@ class DocumentView(QWidget):
             if r != QMessageBox.Yes:
                 return
         self.set_edit_mode(False)
-        self.load_file(self.current_path, self.current_title)
+        self.load_node(self.node_id)
         self.message.emit("", 1)
 
-    def save_current(self):
-        """Mentés Qt-s HTML-ként. True, ha sikerült (vagy nincs mit menteni)."""
+    def save_current(self) -> bool:
+        """Mentés az adatbázisba. True, ha sikerült (vagy nincs mit menteni)."""
         if not self.edit_mode:
             return True
-        path = self.current_path
         doc = self.browser.document()
         try:
-            text = export_html(doc)
-            shutil.copy2(path, path.with_name(path.name + ".bak"))  # egy szintű biztonsági mentés
-            path.write_text(text, encoding="utf-8")
-        except Exception as e:
-            QMessageBox.critical(self, "Hiba", f"Hiba a fájl mentésekor: {e}")
+            self.store.save_page(self.node_id, export_html(doc))
+        except StoreError as e:
+            QMessageBox.critical(self, "Hiba", f"Hiba a mentéskor: {e}")
             return False
         doc.setModified(False)
-        stamp = datetime.now().strftime("%H:%M:%S")
-        self.status_label.setText(f"✔ Mentve ({stamp})")
-        self.message.emit(f"Mentve: {path.name}", 6000)
+        self.status_label.setText(f"✔ Mentve ({datetime.now().strftime('%H:%M:%S')})")
+        self.message.emit(f"Mentve: {self.title}", 6000)
+        self.saved.emit(self.node_id)
         return True
 
-    def finish_editing(self):
-        """Mentés és kilépés a szerkesztésből; a nézet a mentett fájlból töltődik újra."""
+    def finish_editing(self) -> None:
+        """Mentés és kilépés a szerkesztésből; a nézet a mentett oldalból töltődik újra."""
         if not self.edit_mode:
             return
         if self.is_modified() and not self.save_current():
             return
         self.set_edit_mode(False)
-        self.load_file(self.current_path, self.current_title)
-        self.message.emit(f"Mentve: {self.current_path.name}", 6000)
+        self.load_node(self.node_id)
+        self.message.emit(f"Mentve: {self.title}", 6000)
 
-    def confirm_leave_edit(self):
+    def confirm_leave_edit(self) -> bool:
         """Elhagyható-e a jelenlegi szerkesztés? (Mentés / Elvetés / Mégse)"""
         if not self.is_modified():
             return True
         box = QMessageBox(self)
         box.setIcon(QMessageBox.Question)
         box.setWindowTitle("Mentetlen módosítások")
-        box.setText(f"A(z) {self.current_path.name} módosult. Mented a változásokat?")
+        box.setText(f"A(z) „{self.title}” oldal módosult. Mented a változásokat?")
         save = box.addButton("Mentés", QMessageBox.AcceptRole)
         discard = box.addButton("Elvetés", QMessageBox.DestructiveRole)
         box.addButton("Mégse", QMessageBox.RejectRole)
@@ -227,3 +253,37 @@ class DocumentView(QWidget):
         if clicked is save:
             return self.save_current()
         return clicked is discard
+
+    # ------------------------------------------------------------------
+    # Képek
+    # ------------------------------------------------------------------
+    def insert_image(self, path=None) -> bool:
+        """Kép beszúrása a kurzor helyére (az adatbázisba kerül). path nélkül fájlválasztó nyílik."""
+        if not self.edit_mode:
+            return False
+        if path is None:
+            path, _ = QFileDialog.getOpenFileName(
+                self, "Kép beszúrása", str(Path.home()),
+                "Képek (*.png *.jpg *.jpeg *.gif *.bmp *.svg *.webp);;Minden fájl (*)")
+        if not path:
+            return False
+        path = Path(path)
+        try:
+            data = path.read_bytes()
+        except OSError as e:
+            QMessageBox.warning(self, "Kép beszúrása", f"A fájl nem olvasható: {e}")
+            return False
+        image = QImage.fromData(data)
+        if image.isNull():
+            QMessageBox.warning(self, "Kép beszúrása", "A fájl nem érvényes kép.")
+            return False
+        mime = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+        asset_id = self.store.add_asset(path.name, mime, data)
+        fmt = QTextImageFormat()
+        fmt.setName(asset_url(asset_id))
+        if image.width() > MAX_IMAGE_WIDTH:
+            fmt.setWidth(MAX_IMAGE_WIDTH)
+            fmt.setHeight(round(image.height() * MAX_IMAGE_WIDTH / image.width()))
+        self.browser.textCursor().insertImage(fmt)
+        self.browser.setFocus()
+        return True

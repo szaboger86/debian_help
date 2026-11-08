@@ -4,10 +4,10 @@ A Szoftver-Tervező Napló-fülének `build_richtext_toolbar` függvényéből �
 (PySide6 -> PyQt5), kibővítve címsor- és listagombokkal.
 """
 
-from PyQt5.QtCore import QSize, Qt
+from PyQt5.QtCore import QSize, Qt, pyqtSignal
 from PyQt5.QtGui import (
     QBrush, QColor, QFont, QIcon, QPainter, QPixmap, QTextBlockFormat,
-    QTextCharFormat, QTextCursor, QTextListFormat, QPalette,
+    QTextCharFormat, QTextCursor, QTextFormat, QTextListFormat, QPalette,
 )
 from PyQt5.QtWidgets import (
     QAction, QApplication, QColorDialog, QComboBox, QLabel, QMenu, QSpinBox,
@@ -52,6 +52,8 @@ def _color_swatch_icon(color, size=20):
 class RichTextToolbar(QToolBar):
     """Formázó eszköztár egy QTextEdit-hez (vagy QTextBrowser-hez)."""
 
+    image_requested = pyqtSignal()      # a Kép gombra kattintottak (a beszúrást a nézet végzi)
+
     def __init__(self, target: QTextEdit, parent=None):
         super().__init__(parent)
         self.target = target
@@ -74,18 +76,18 @@ class RichTextToolbar(QToolBar):
     def _build(self):
         self.heading_box = QComboBox(self)
         self.heading_box.addItems(HEADING_NAMES)
-        self.heading_box.setToolTip("Bekezdés stílusa")
+        self.heading_box.setToolTip("Bekezdés stílusa: normál szöveg vagy 1-3. szintű cím")
         self.heading_box.activated.connect(self._on_heading_chosen)
         self.addWidget(self.heading_box)
 
         self.act_bullet = QAction("Lista", self)
-        self.act_bullet.setToolTip("Felsorolás")
+        self.act_bullet.setToolTip("Felsorolás: a kijelölt sorokból pontozott lista (újra kattintva megszűnik)")
         self.act_bullet.setCheckable(True)
         self.act_bullet.triggered.connect(lambda c: self._toggle_list(QTextListFormat.ListDisc))
         self.addAction(self.act_bullet)
 
         self.act_number = QAction("1. lista", self)
-        self.act_number.setToolTip("Számozott lista")
+        self.act_number.setToolTip("Számozott lista: a kijelölt sorokból számozott lista (újra kattintva megszűnik)")
         self.act_number.setCheckable(True)
         self.act_number.triggered.connect(lambda c: self._toggle_list(QTextListFormat.ListDecimal))
         self.addAction(self.act_number)
@@ -93,18 +95,21 @@ class RichTextToolbar(QToolBar):
         self.addSeparator()
 
         self.act_bold = QAction("Félkövér", self)
+        self.act_bold.setToolTip("Félkövér (Ctrl+B)")
         self.act_bold.setCheckable(True)
         self.act_bold.setShortcut("Ctrl+B")
         self.act_bold.triggered.connect(lambda c: self._set_char_format(bold=c))
         self.addAction(self.act_bold)
 
         self.act_italic = QAction("Dőlt", self)
+        self.act_italic.setToolTip("Dőlt (Ctrl+I)")
         self.act_italic.setCheckable(True)
         self.act_italic.setShortcut("Ctrl+I")
         self.act_italic.triggered.connect(lambda c: self._set_char_format(italic=c))
         self.addAction(self.act_italic)
 
         self.act_underline = QAction("Aláhúzott", self)
+        self.act_underline.setToolTip("Aláhúzott (Ctrl+U). A felsorolásjelet nem húzza alá, csak a szöveget.")
         self.act_underline.setCheckable(True)
         self.act_underline.setShortcut("Ctrl+U")
         self.act_underline.triggered.connect(lambda c: self._set_char_format(underline=c))
@@ -116,7 +121,8 @@ class RichTextToolbar(QToolBar):
         self.highlight_btn = QToolButton(self)
         self.highlight_btn.setCheckable(True)
         self.highlight_btn.setText("Kiemelés")
-        self.highlight_btn.setToolTip("Kiemelés")
+        self.highlight_btn.setToolTip("Kiemelés: a kijelölt szöveg háttérszíne. A nyílra kattintva egyéni színt "
+                                      "választhatsz. A felsorolásjelet nem tudja kiemelni.")
         self.highlight_btn.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
         self.highlight_btn.setIconSize(QSize(20, 20))
         self.highlight_btn.setPopupMode(QToolButton.MenuButtonPopup)
@@ -132,7 +138,7 @@ class RichTextToolbar(QToolBar):
         self.color_btn = QToolButton(self)
         self.color_btn.setCheckable(True)
         self.color_btn.setText("Betűszín")
-        self.color_btn.setToolTip("Betűszín")
+        self.color_btn.setToolTip("Betűszín: a kijelölt szöveg színe. A nyílra kattintva egyéni színt választhatsz.")
         self.color_btn.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
         self.color_btn.setIconSize(QSize(20, 20))
         self.color_btn.setPopupMode(QToolButton.MenuButtonPopup)
@@ -154,6 +160,7 @@ class RichTextToolbar(QToolBar):
         self.size_box.setRange(6, 48)
         self.size_box.setValue(11)
         self.size_box.setSuffix(" pt")
+        self.size_box.setToolTip("A kijelölt szöveg betűmérete (pt)")
         self.size_box.setFixedWidth(80)
         self.size_box.valueChanged.connect(lambda v: self._set_char_format(point_size=v))
         container = QWidget(self)
@@ -166,6 +173,12 @@ class RichTextToolbar(QToolBar):
         lay.addWidget(caption)
         self.addWidget(container)
 
+        self.addSeparator()
+        self.act_image = QAction("Kép", self)
+        self.act_image.setToolTip("Kép beszúrása a kurzor helyére (a kép az adatbázisba kerül)")
+        self.act_image.triggered.connect(lambda _c: self.image_requested.emit())
+        self.addAction(self.act_image)
+
         self.refresh_icons()
 
     def refresh_icons(self):
@@ -175,6 +188,7 @@ class RichTextToolbar(QToolBar):
         self.act_underline.setIcon(_text_icon("U", underline=True))
         self.act_bullet.setIcon(_text_icon("•"))
         self.act_number.setIcon(_text_icon("1."))
+        self.act_image.setIcon(_text_icon("▣"))
         self.highlight_btn.setIcon(_color_swatch_icon(self._state["highlight_color"]))
         self.color_btn.setIcon(_color_swatch_icon(self._state["text_color"]))
 
@@ -198,9 +212,46 @@ class RichTextToolbar(QToolBar):
             fmt.setFontPointSize(point_size)
         cursor = self.target.textCursor()
         if cursor.hasSelection():
-            cursor.mergeCharFormat(fmt)
-        self.target.mergeCurrentCharFormat(fmt)
+            # NEM hívjuk a mergeCurrentCharFormat-ot: kijelöléssel a Qt a saját (következetlen)
+            # sor-formátum szabályával még egyszer ráállna a teljes kijelölésre
+            self._merge_into_selection(cursor.selectionStart(), cursor.selectionEnd(), fmt)
+            self._refresh_char_buttons(self.target.textCursor().charFormat())
+        else:
+            self.target.mergeCurrentCharFormat(fmt)                 # a következő gépelésre vonatkozik
         self.target.setFocus()
+
+    def _merge_into_selection(self, start: int, end: int, fmt: QTextCharFormat) -> None:
+        """A formátum soronként a kijelölt szövegre, és ha a sor teljes szövege ki van jelölve,
+        a sor saját formátumára is (ez adja pl. a felsorolásjel méretét/színét).
+
+        A Qt többsoros kijelölésnél a sor-formátumot következetlenül állítja (az első kijelölt
+        sorét kihagyja, a kijelölés végén lévő következő sorét viszont átírhatja), ezért itt
+        soronként, pontosan alkalmazzuk."""
+        doc = self.target.document()
+        # A sor-formátum (a felsorolásjel) az aláhúzást sosem kapja meg: a jel és a szöveg közti
+        # tér nem húzható alá, így a jel külön aláhúzva törtnek látszana. Explicit "nincs aláhúzás"
+        # azt is eltünteti, ami korábbi mentésből már rajta lenne.
+        marker_fmt = QTextCharFormat(fmt)
+        if fmt.hasProperty(QTextFormat.TextUnderlineStyle) or fmt.hasProperty(QTextFormat.FontUnderline):
+            marker_fmt.setUnderlineStyle(QTextCharFormat.NoUnderline)
+        edit = QTextCursor(doc)
+        edit.beginEditBlock()
+        block = doc.findBlock(start)
+        while block.isValid() and block.position() <= end:
+            b_start = block.position()
+            b_end = b_start + block.length() - 1            # a sor szövegének vége (elválasztó nélkül)
+            if b_start == end and end > start:               # a kijelölés az előző sor végén ér véget
+                break
+            lo, hi = max(start, b_start), min(end, b_end)
+            if hi > lo:
+                part = QTextCursor(doc)
+                part.setPosition(lo)
+                part.setPosition(hi, QTextCursor.KeepAnchor)
+                part.mergeCharFormat(fmt)
+            if start <= b_start and end >= b_end:            # a sor teljes szövege kijelölve
+                QTextCursor(block).mergeBlockCharFormat(marker_fmt)
+            block = block.next()
+        edit.endEditBlock()
 
     def _pick_highlight_color(self):
         color = QColorDialog.getColor(self._state["highlight_color"], self)
@@ -265,6 +316,7 @@ class RichTextToolbar(QToolBar):
                 fmt.setFontWeight(QFont.Normal)
                 fmt.setFontPointSize(base)
             cur.mergeCharFormat(fmt)
+            QTextCursor(block).mergeBlockCharFormat(fmt)
         edit.endEditBlock()
         self.target.setFocus()
         self._refresh_block_buttons()

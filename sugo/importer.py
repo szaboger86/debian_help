@@ -6,7 +6,7 @@ Két mód:
   * import_folder(): egy tetszőleges mappa (alkönyvtárak = mappák, .html/.md fájlok = oldalak).
 
 A képek (<img src="fájl.png">) az adatbázisba kerülnek (assets), a hivatkozás
-sugo-asset://<id> lesz. Csak az importált gyökérmappán belüli fájlokat olvassa be.
+sugo-asset:<id> lesz. Csak az importált gyökérmappán belüli fájlokat olvassa be.
 """
 from __future__ import annotations
 
@@ -66,17 +66,38 @@ def guess_title(html: str, fallback_stem: str) -> str:
     return humanize(fallback_stem)
 
 
+def _find_image(src: str, page_dir: Path, roots: list[Path]) -> Path | None:
+    """A kép fájlja: a megadott útvonal, hiányában ugyanaz a fájlnév a lap mappájában vagy a
+    megengedett gyökerek alatt (régi, abszolút útvonalú hivatkozásokhoz). Csak gyökereken belüli fájl."""
+    def ok(p: Path) -> bool:
+        p = p.resolve()
+        return p.is_file() and any(p.is_relative_to(r) for r in roots)
+
+    sp = Path(src)
+    primary = sp if sp.is_absolute() else page_dir / sp
+    if ok(primary):
+        return primary.resolve()
+    for base in (page_dir, *roots):
+        if ok(base / sp.name):
+            return (base / sp.name).resolve()
+    for root in roots:
+        for found in sorted(root.rglob(sp.name)):
+            if ok(found):
+                return found.resolve()
+    return None
+
+
 def _inline_assets(store: Store, html: str, page_dir: Path, root: Path,
-                   result: ImportResult) -> str:
-    """A helyi képeket az adatbázisba teszi, és sugo-asset:// hivatkozásra cseréli."""
-    root = root.resolve()
+                   result: ImportResult, extra_roots=()) -> str:
+    """A helyi képeket az adatbázisba teszi, és sugo-asset:<id> hivatkozásra cseréli."""
+    roots = [Path(root).resolve(), *[Path(r).resolve() for r in extra_roots]]
 
     def repl(m: re.Match) -> str:
         prefix, quote, src = m.group(1), m.group(2), m.group(3)
         if _URL_SCHEME.match(src) or src.startswith("//"):        # http:, data:, sugo-asset: ...
             return m.group(0)
-        candidate = (page_dir / src).resolve() if not Path(src).is_absolute() else Path(src).resolve()
-        if not (candidate.is_file() and candidate.is_relative_to(root)):
+        candidate = _find_image(src, page_dir, roots)
+        if candidate is None:
             result.missing_assets.append(f"{page_dir / src}")
             return m.group(0)
         mime = mimetypes.guess_type(candidate.name)[0] or "application/octet-stream"
@@ -87,8 +108,19 @@ def _inline_assets(store: Store, html: str, page_dir: Path, root: Path,
     return _IMG_SRC.sub(repl, html)
 
 
+def load_page_html(store: Store, path, root=None, *, extra_roots=(),
+                   md_to_html: MdToHtml | None = None) -> tuple[str | None, ImportResult]:
+    """Egy fájl oldal-HTML-je, a képek az adatbázisba téve. (html vagy None, eredmény) párt ad.
+    A root alapból a fájl mappája; extra_roots: további mappák, ahonnan képet is szabad venni."""
+    path = Path(path)
+    result = ImportResult()
+    html = _read_page_html(store, path, Path(root) if root else path.parent, result, md_to_html,
+                           extra_roots)
+    return html, result
+
+
 def _read_page_html(store: Store, path: Path, root: Path, result: ImportResult,
-                    md_to_html: MdToHtml | None) -> str | None:
+                    md_to_html: MdToHtml | None, extra_roots=()) -> str | None:
     """Egy fájl HTML-je (képekkel együtt), vagy None, ha nem importálható."""
     text = path.read_text(encoding="utf-8")
     if path.suffix == ".md":
@@ -96,7 +128,7 @@ def _read_page_html(store: Store, path: Path, root: Path, result: ImportResult,
             result.skipped.append(f"{path} (Markdown, nincs átalakító)")
             return None
         text = md_to_html(text, path.parent)
-    return _inline_assets(store, text, path.parent, root, result)
+    return _inline_assets(store, text, path.parent, root, result, extra_roots)
 
 
 # ----------------------------------------------------------------------

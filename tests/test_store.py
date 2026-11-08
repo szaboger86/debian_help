@@ -71,6 +71,24 @@ class TestCreateOpen(StoreTestCase):
         with self.assertRaises(StoreError):
             Store.open(junk)
 
+    def test_open_never_modifies_foreign_databases(self):
+        """Idegen (pl. WAL módú) adatbázis megnyitási kísérlete nem írhat bele semmit."""
+        foreign = self.dir / "idegen.db"
+        c = sqlite3.connect(foreign)
+        c.execute("PRAGMA journal_mode=WAL")
+        c.execute("CREATE TABLE adat(x)")
+        c.execute("INSERT INTO adat VALUES (1)")
+        c.commit()
+        c.close()
+        before = foreign.read_bytes()
+        mtime = foreign.stat().st_mtime_ns
+        with self.assertRaises(StoreError):
+            Store.open(foreign)
+        self.assertEqual(foreign.read_bytes(), before)                 # bájtra azonos
+        self.assertEqual(foreign.stat().st_mtime_ns, mtime)
+        self.assertEqual(before[18:20], b"\x02\x02")                    # továbbra is WAL fejléc
+        self.assertEqual(sorted(p.name for p in self.dir.iterdir() if "idegen" in p.name), ["idegen.db"])
+
     def test_open_newer_schema_refused(self):
         self.store.set_meta("schema_version", str(SCHEMA_VERSION + 1))
         self.store.close()
@@ -333,6 +351,9 @@ class TestAssets(StoreTestCase):
         self.assertEqual(parse_asset_url(asset_url(7)), 7)
         self.assertIsNone(parse_asset_url("http://x/7"))
         self.assertIsNone(parse_asset_url(ASSET_SCHEME + "abc"))
+        self.assertEqual(parse_asset_url("sugo-asset://5"), 5)            # régi alak is érthető
+        from PyQt5.QtCore import QUrl                                      # a Qt nem torzíthatja el
+        self.assertEqual(parse_asset_url(QUrl(asset_url(12)).toString()), 12)
 
     def test_remove_unused_keeps_referenced_pages_and_snapshots(self):
         used = self.store.add_asset("a", "image/png", b"1")
@@ -345,6 +366,38 @@ class TestAssets(StoreTestCase):
         self.store.get_asset(old)                                  # az előzmény még hivatkozik rá
         with self.assertRaises(StoreError):
             self.store.get_asset(gone)
+
+
+class TestClearAll(StoreTestCase):
+    def test_clear_all_removes_everything_but_keeps_meta(self):
+        f = self.store.add_folder(None, "Mappa")
+        p = self.store.add_page(f, "Oldal", "<p>titkos-szoveg</p>")
+        self.store.save_page(p, "<p>titkos-szoveg 2</p>")
+        self.store.add_asset("k.png", "image/png", b"KEPADAT" * 100)
+        gone = self.store.add_page(None, "Kukás", "<p>kuka</p>")
+        self.store.delete(gone)
+        self.store.clear_all()
+        c = self.store._conn
+        for table in ("nodes", "snapshots", "assets", "nodes_fts"):
+            self.assertEqual(c.execute(f"select count(*) from {table}").fetchone()[0], 0, table)
+        self.assertEqual(self.store.children(None), [])
+        self.assertEqual(self.store.trash(), [])
+        self.assertEqual(self.store.search("titkos"), [])
+        self.assertEqual(self.store.name, "Teszt súgó")
+        self.assertEqual(self.store.get_meta("schema_version"), str(SCHEMA_VERSION))
+
+    def test_content_is_really_gone_from_the_file(self):
+        self.store.add_page(None, "Oldal", "<p>EGYEDI-TITKOS-SZOVEG</p>")
+        self.store.clear_all()
+        self.store.close()
+        self.assertNotIn(b"EGYEDI-TITKOS-SZOVEG", self.path.read_bytes())
+
+    def test_usable_after_clear(self):
+        self.store.add_page(None, "Régi", "<p>x</p>")
+        self.store.clear_all()
+        new = self.store.add_page(None, "Új", "<p>y</p>")
+        self.assertEqual([n.id for n in self.store.children(None)], [new])
+        self.assertEqual([h.title for h in self.store.search("y")][:1], ["Új"])
 
 
 class TestBackup(StoreTestCase):
@@ -370,6 +423,215 @@ class TestBackup(StoreTestCase):
         with self.assertRaises(StoreError):
             self.store.backup_to(self.path)
         self.assertEqual(other.read_bytes(), b"x")
+
+
+class TestWorkingCopy(StoreTestCase):
+    """A munka-adatbázis és a .db fájlok viszonya: betöltés = bemásolás, a fájl érintetlen marad."""
+
+    def make_file(self, name, pages):
+        path = self.dir / name
+        with Store.create(path, name=name) as s:
+            for title, html in pages:
+                s.add_page(None, title, html)
+        return path
+
+    def test_fingerprint_follows_content_not_history(self):
+        p = self.store.add_page(None, "A", "<p>x</p>")
+        before = self.store.fingerprint()
+        self.assertEqual(self.store.fingerprint(), before)
+        self.store.save_page(p, "<p>y</p>")
+        self.assertNotEqual(self.store.fingerprint(), before)
+        self.store.save_page(p, "<p>x</p>")                       # vissza: a tartalom azonos, bár az előzmény más
+        self.assertEqual(self.store.fingerprint(), before)
+        self.store.rename(p, "B")
+        self.assertNotEqual(self.store.fingerprint(), before)
+
+    def test_fingerprint_covers_trash_and_assets(self):
+        p = self.store.add_page(None, "A", "<p>x</p>")
+        base = self.store.fingerprint()
+        self.store.delete(p)
+        in_trash = self.store.fingerprint()
+        self.assertNotEqual(in_trash, base)                       # a Kukába tétel is változás
+        self.store.restore(p)
+        self.assertNotEqual(self.store.fingerprint(), in_trash)
+        after_restore = self.store.fingerprint()
+        self.store.add_asset("k.png", "image/png", b"123")
+        self.assertNotEqual(self.store.fingerprint(), after_restore)
+
+    def test_is_empty(self):
+        self.assertTrue(self.store.is_empty())
+        p = self.store.add_page(None, "A")
+        self.assertFalse(self.store.is_empty())
+        self.store.delete(p)
+        self.assertFalse(self.store.is_empty())                   # a Kukában lévő is tartalom
+        self.store.clear_all()
+        self.assertTrue(self.store.is_empty())
+
+    def test_sync_state_lifecycle(self):
+        self.assertEqual(self.store.sync_state(), (None, False))              # üres: nincs mit menteni
+        p = self.store.add_page(None, "A", "<p>x</p>")
+        self.assertEqual(self.store.sync_state(), (None, True))               # tartalom, de nincs fájl
+        self.store.mark_synced(self.dir / "mentett.db")
+        self.assertEqual(self.store.sync_state(), (str(self.dir / "mentett.db"), False))
+        self.store.save_page(p, "<p>módosítva</p>")
+        self.assertEqual(self.store.sync_state()[1], True)
+        self.store.mark_synced(None)
+        self.assertEqual(self.store.sync_state(), (None, False))
+
+    def test_sync_state_survives_reopen(self):
+        self.store.add_page(None, "A", "<p>x</p>")
+        self.store.mark_synced(self.dir / "f.db")
+        self.store.close()
+        with Store.open(self.path) as again:
+            self.assertEqual(again.sync_state(), (str(self.dir / "f.db"), False))
+
+    def test_replace_with_copies_content_and_leaves_source_untouched(self):
+        src = self.make_file("forras.db", [("Egy", "<p>egy</p>"), ("Kettő", "<p>kettő</p>")])
+        img = None
+        with Store.open(src) as s:
+            img = s.add_asset("k.png", "image/png", b"KEP")
+        before = src.read_bytes()
+        mtime = src.stat().st_mtime_ns
+        self.store.add_page(None, "Régi oldal", "<p>régi</p>")
+        self.store.replace_with(src)
+        self.assertEqual([n.title for n in self.store.children(None)], ["Egy", "Kettő"])
+        self.assertEqual(self.store.get_asset(img).data, b"KEP")
+        self.assertEqual([h.title for h in self.store.search("kettő")], ["Kettő"])   # a keresőindex is átjött
+        self.assertEqual(self.store.path, self.path)                                  # a munka-adatbázis fájlja ugyanaz
+        self.assertEqual(src.read_bytes(), before)                                    # a forrás bájtra azonos
+        self.assertEqual(src.stat().st_mtime_ns, mtime)
+        self.assertEqual(sorted(p.name for p in self.dir.iterdir()), ["forras.db", self.path.name])
+
+    def test_edits_and_clear_after_replace_never_touch_the_source(self):
+        src = self.make_file("forras.db", [("Egy", "<p>egy</p>")])
+        before = src.read_bytes()
+        self.store.replace_with(src)
+        node = self.store.children(None)[0].id
+        self.store.save_page(node, "<p>átírva</p>")
+        self.store.add_page(None, "Új")
+        self.store.clear_all()
+        self.assertEqual(src.read_bytes(), before)                                    # ez volt a lényeg
+        with Store.open(src) as s:
+            self.assertEqual([n.title for n in s.children(None)], ["Egy"])
+
+    def test_store_stays_usable_after_replace(self):
+        src = self.make_file("forras.db", [("Egy", "<p>egy</p>")])
+        self.store.replace_with(src)
+        new = self.store.add_page(None, "Utána", "<p>utána</p>")
+        self.store.save_page(new, "<p>utána 2</p>")
+        self.assertEqual(len(self.store.snapshots(new)), 2)
+        self.assertEqual(self.store._conn.execute("PRAGMA foreign_keys").fetchone()[0], 1)
+        self.store.delete(new)
+        self.store.purge(new)
+
+    def test_replace_with_refuses_bad_sources_and_keeps_content(self):
+        self.store.add_page(None, "Marad", "<p>marad</p>")
+        keep = self.store.fingerprint()
+        junk = self.dir / "szoveg.db"
+        junk.write_text("nem adatbázis")
+        foreign = self.dir / "idegen.db"
+        c = sqlite3.connect(foreign)
+        c.execute("CREATE TABLE x(a)")
+        c.commit()
+        c.close()
+        newer = self.make_file("ujabb.db", [])
+        with Store.open(newer) as n:
+            n.set_meta("schema_version", str(SCHEMA_VERSION + 1))
+        for bad in (junk, foreign, newer, self.dir / "nincs.db", self.path):
+            with self.assertRaises(StoreError, msg=str(bad)):
+                self.store.replace_with(bad)
+        self.assertEqual(self.store.fingerprint(), keep)
+
+    def test_save_then_load_roundtrip_is_identical(self):
+        f = self.store.add_folder(None, "Mappa")
+        p = self.store.add_page(f, "Oldal", "<p>tartalom</p>")
+        self.store.add_asset("k.png", "image/png", b"ABC")
+        self.store.delete(self.store.add_page(None, "Kukás"))
+        target = self.dir / "mentes.db"
+        self.store.backup_to(target)
+        fp = self.store.fingerprint()
+        self.store.clear_all()
+        self.assertTrue(self.store.is_empty())
+        self.store.replace_with(target)
+        self.assertEqual(self.store.fingerprint(), fp)
+        self.assertEqual(len(self.store.trash()), 1)
+        self.assertTrue(p)
+
+
+class TestBackupOverwrite(StoreTestCase):
+    def test_overwrite_replaces_existing_database(self):
+        target = self.dir / "cel.db"
+        with Store.create(target, name="Régi cél") as old:
+            old.add_page(None, "Régi oldal", "<p>régi</p>")
+        self.store.add_page(None, "Új oldal", "<p>új tartalom</p>")
+        self.store.backup_to(target, overwrite=True)
+        with Store.open(target) as copy:
+            self.assertEqual([n.title for n in copy.children(None)], ["Új oldal"])
+            self.assertEqual(copy.name, "Teszt súgó")
+        self.assertEqual(sorted(p.name for p in self.dir.iterdir() if p.name != self.path.name), ["cel.db"])  # nincs ideiglenes fájl
+
+    def test_overwrite_replaces_non_database_file_too(self):
+        target = self.dir / "szoveg.db"
+        target.write_text("nem adatbázis")
+        self.store.backup_to(target, overwrite=True)
+        self.assertTrue(Store.is_store_file(target))
+
+    def test_default_still_refuses_existing(self):
+        target = self.dir / "van.db"
+        target.write_bytes(b"x")
+        with self.assertRaises(StoreError):
+            self.store.backup_to(target)
+        self.assertEqual(target.read_bytes(), b"x")
+
+    def test_overwrite_never_allowed_onto_itself_or_directory(self):
+        with self.assertRaises(StoreError):
+            self.store.backup_to(self.path, overwrite=True)
+        folder = self.dir / "mappa"
+        folder.mkdir()
+        with self.assertRaises(StoreError):
+            self.store.backup_to(folder, overwrite=True)
+
+    def test_failed_backup_leaves_old_file_untouched(self):
+        target = self.dir / "fontos.db"
+        with Store.create(target) as old:
+            old.add_page(None, "Fontos", "<p>megmarad</p>")
+        before = target.read_bytes()
+        real_conn = self.store._conn
+
+        class Failing:                                    # a kapcsolat, aminek a backup-ja elhasal
+            def __getattr__(self, name):
+                return getattr(real_conn, name)
+
+            def backup(self, *a, **k):
+                raise sqlite3.OperationalError("lemez tele")
+
+        self.store._conn = Failing()
+        try:
+            with self.assertRaises(sqlite3.OperationalError):
+                self.store.backup_to(target, overwrite=True)
+        finally:
+            self.store._conn = real_conn
+        self.assertEqual(target.read_bytes(), before)                       # a régi fájl bájtra azonos
+        self.assertEqual(sorted(p.name for p in self.dir.iterdir() if p.name != self.path.name), ["fontos.db"])
+
+    def test_overwrite_through_symlink_keeps_the_link(self):
+        real = self.dir / "valodi.db"
+        with Store.create(real):
+            pass
+        link = self.dir / "link.db"
+        link.symlink_to(real)
+        self.store.backup_to(link, overwrite=True)
+        self.assertTrue(link.is_symlink())
+        self.assertEqual(Store.is_store_file(real), True)
+        with Store.open(real) as s:
+            self.assertEqual(s.name, "Teszt súgó")
+
+    def test_is_store_file(self):
+        self.assertTrue(Store.is_store_file(self.path))
+        junk = self.dir / "j.db"
+        junk.write_text("x")
+        self.assertFalse(Store.is_store_file(junk))
+        self.assertFalse(Store.is_store_file(self.dir / "nincs.db"))
 
 
 class TestHtmlToText(unittest.TestCase):

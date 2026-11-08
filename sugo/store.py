@@ -9,6 +9,7 @@ Egy fájl marad: journal_mode=DELETE, így nincs -wal/-shm kísérőfájl.
 from __future__ import annotations
 
 import hashlib
+import os
 import re
 import sqlite3
 from contextlib import contextmanager
@@ -19,7 +20,7 @@ from pathlib import Path
 
 SCHEMA_VERSION = 1
 MAX_SNAPSHOTS = 10
-ASSET_SCHEME = "sugo-asset://"
+ASSET_SCHEME = "sugo-asset:"      # NEM "sugo-asset://12": a Qt a "12" hostot IP-címnek venné (0.0.0.12)
 
 _SCHEMA = """
 CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -153,15 +154,17 @@ def asset_url(asset_id: int) -> str:
 
 
 def parse_asset_url(url: str) -> int | None:
-    """'sugo-asset://12' -> 12, más hivatkozásra None."""
+    """'sugo-asset:12' (vagy a régi 'sugo-asset://12') -> 12, más hivatkozásra None."""
     if url.startswith(ASSET_SCHEME):
         tail = url[len(ASSET_SCHEME):]
+        if tail.startswith("//"):
+            tail = tail[2:]
         if tail.isdigit():
             return int(tail)
     return None
 
 
-_ASSET_REF = re.compile(re.escape(ASSET_SCHEME) + r"(\d+)")
+_ASSET_REF = re.compile(re.escape(ASSET_SCHEME) + r"(?://)?(\d+)")
 
 
 class Store:
@@ -195,28 +198,38 @@ class Store:
             raise
         return cls(conn, path)
 
-    @classmethod
-    def open(cls, path) -> "Store":
+    @staticmethod
+    def probe_version(path) -> int:
+        """Egy fájl súgó-adatbázis-sémaverziója. Semmit nem módosít (csak olvasva, immutable
+        módban nyitja). StoreError, ha nem súgó-adatbázis vagy újabb verziójú, mint a program."""
         path = Path(path)
         if not path.is_file():
             raise StoreError(f"Az adatbázis nem található: {path}")
+        probe = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro&immutable=1", uri=True)
         try:
-            conn = cls._connect(path)
-            row = conn.execute("SELECT value FROM meta WHERE key='schema_version'").fetchone()
+            row = probe.execute("SELECT value FROM meta WHERE key='schema_version'").fetchone()
         except sqlite3.DatabaseError as e:
-            try:
-                conn.close()
-            except UnboundLocalError:
-                pass
             raise StoreError(f"Nem súgó-adatbázis: {path} ({e})") from e
+        finally:
+            probe.close()
         if row is None:
-            conn.close()
             raise StoreError(f"Nem súgó-adatbázis (nincs sémaverzió): {path}")
-        version = int(row["value"])
+        version = int(row[0])
         if version > SCHEMA_VERSION:
-            conn.close()
             raise StoreError(
                 f"Az adatbázis újabb verziójú (v{version}), mint a program (v{SCHEMA_VERSION}).")
+        return version
+
+    @classmethod
+    def open(cls, path) -> "Store":
+        """Megnyit egy meglévő súgó-adatbázist. Idegen fájlhoz NEM nyúl: előbb csak olvasva
+        ellenőrzi a sémaverziót, és csak utána állítja be a kapcsolatot (journal_mode stb.)."""
+        path = Path(path)
+        version = cls.probe_version(path)
+        try:
+            conn = cls._connect(path)
+        except sqlite3.DatabaseError as e:
+            raise StoreError(f"Az adatbázis nem nyitható meg: {path} ({e})") from e
         store = cls(conn, path)
         store._migrate(version)
         return store
@@ -224,10 +237,14 @@ class Store:
     @staticmethod
     def _connect(path: Path) -> sqlite3.Connection:
         conn = sqlite3.connect(str(path), isolation_level=None)   # a tranzakciókat mi kezeljük
-        conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA foreign_keys=ON")
-        conn.execute("PRAGMA journal_mode=DELETE")
-        conn.execute("PRAGMA synchronous=FULL")
+        try:
+            conn.row_factory = sqlite3.Row
+            conn.execute("PRAGMA foreign_keys=ON")
+            conn.execute("PRAGMA journal_mode=DELETE")
+            conn.execute("PRAGMA synchronous=FULL")
+        except BaseException:
+            conn.close()
+            raise
         return conn
 
     def _migrate(self, version: int) -> None:
@@ -504,6 +521,24 @@ class Store:
             for node in self.trash():
                 self.purge(node.id)
 
+    def clear_all_rows(self) -> None:
+        """Minden oldal, mappa, előzmény, kép és a Kuka törlése (tranzakcióban, VACUUM nélkül)."""
+        with self._tx():
+            self._conn.execute("DELETE FROM nodes_fts")
+            self._conn.execute("DELETE FROM snapshots")
+            self._conn.execute("DELETE FROM nodes")          # a gyerekek a CASCADE-del is mennek
+            self._conn.execute("DELETE FROM assets")
+
+    def vacuum(self) -> None:
+        """A fájl összehúzása: a törölt tartalom ne maradjon a fájlban. Tranzakción kívül hívandó."""
+        self._conn.execute("VACUUM")
+
+    def clear_all(self) -> None:
+        """Teljes ürítés: minden oldal, mappa, előzmény, kép és a Kuka tartalma végleg törlődik
+        (a név és a sémaverzió marad). Nem vonható vissza; a fájl is összehúzódik."""
+        self.clear_all_rows()
+        self.vacuum()
+
     # ------------------------------------------------------------------
     # Képek
     # ------------------------------------------------------------------
@@ -568,20 +603,103 @@ class Store:
     # ------------------------------------------------------------------
     # Mentés másként
     # ------------------------------------------------------------------
-    def backup_to(self, target) -> None:
-        """Konzisztens másolat egy új fájlba (SQLite backup API). Meglévő fájlt nem ír felül."""
+    # ------------------------------------------------------------------
+    # Munka-adatbázis és .db fájlok kapcsolata (betöltés = bemásolás, mentés = kiírás)
+    # ------------------------------------------------------------------
+    def is_empty(self) -> bool:
+        """Nincs benne sem oldal/mappa (a Kukában lévők is számítanak), sem kép."""
+        return (self._conn.execute("SELECT COUNT(*) FROM nodes").fetchone()[0] == 0
+                and self._conn.execute("SELECT COUNT(*) FROM assets").fetchone()[0] == 0)
+
+    def fingerprint(self) -> str:
+        """A tartalom ujjlenyomata (fa, szövegek, Kuka, képek; az előzmények és időbélyegek nélkül).
+        Két adatbázis akkor azonos tartalmú, ha az ujjlenyomatuk megegyezik."""
+        h = hashlib.sha256()
+        for row in self._conn.execute(
+                "SELECT id, parent_id, kind, title, sort_order, html, deleted_at FROM nodes ORDER BY id"):
+            h.update(repr(tuple(row)).encode("utf-8"))
+        for row in self._conn.execute("SELECT id, name, mime, sha256 FROM assets ORDER BY id"):
+            h.update(repr(tuple(row)).encode("utf-8"))
+        return h.hexdigest()
+
+    def mark_synced(self, file=None) -> None:
+        """Megjegyzi, hogy a jelenlegi tartalom megegyezik a megadott .db fájléval (betöltés vagy
+        mentés után). file=None: nincs fájlhoz kötve (pl. kiürítés után)."""
+        with self._tx():
+            self.set_meta("synced_fingerprint", self.fingerprint())
+            self.set_meta("synced_file", str(file) if file else "")
+
+    def sync_state(self) -> tuple[str | None, bool]:
+        """(a legutóbb betöltött/mentett fájl vagy None, van-e azóta nem mentett változás).
+        Üres adatbázis sosem számít nem mentettnek."""
+        file = self.get_meta("synced_file") or None
+        synced = self.get_meta("synced_fingerprint")
+        if synced is None:
+            return file, not self.is_empty()
+        return file, self.fingerprint() != synced and not self.is_empty()
+
+    def replace_with(self, source) -> None:
+        """A teljes tartalom lecserélése egy másik súgó-adatbázis-fájl tartalmára (betöltés).
+        A forrásfájlhoz nem nyúl. A csere atomikus: hiba esetén a jelenlegi tartalom megmarad."""
+        source = Path(source)
+        if source.resolve() == self.path.resolve():
+            raise StoreError("A program saját adatbázisát nem lehet önmagából betölteni.")
+        version = self.probe_version(source)
+        src = sqlite3.connect(f"{source.resolve().as_uri()}?mode=ro&immutable=1", uri=True)
+        try:
+            src.backup(self._conn)                  # az egész cél-tartalmat lecseréli, egy tranzakcióban
+        finally:
+            src.close()
+        self._conn.execute("PRAGMA foreign_keys=ON")
+        self._conn.execute("PRAGMA journal_mode=DELETE")
+        self._migrate(version)
+
+    @staticmethod
+    def is_store_file(path) -> bool:
+        """Súgó-adatbázis-e a fájl? Semmit nem módosít és nem hoz létre mellette (csak olvasva,
+        immutable módban nyitja)."""
+        path = Path(path)
+        if not path.is_file():
+            return False
+        try:
+            probe = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro&immutable=1", uri=True)
+        except sqlite3.DatabaseError:
+            return False
+        try:
+            return probe.execute("SELECT 1 FROM meta WHERE key='schema_version'").fetchone() is not None
+        except sqlite3.DatabaseError:
+            return False
+        finally:
+            probe.close()
+
+    def backup_to(self, target, *, overwrite: bool = False) -> None:
+        """Konzisztens másolat egy fájlba (SQLite backup API).
+
+        Létező fájlt csak overwrite=True esetén ír felül. A mentés előbb egy ideiglenes fájlba
+        készül, és csak sikeres befejezés után cseréli a célt: hiba esetén a régi fájl érintetlen."""
         target = Path(target)
-        if target.exists():
+        exists = target.exists()
+        if exists and not target.is_file():
+            raise StoreError(f"A cél nem fájl: {target}")
+        if exists and target.resolve() == self.path.resolve():
+            raise StoreError("A cél nem lehet maga az aktuális adatbázis.")
+        if exists and not overwrite:
             raise StoreError(f"A fájl már létezik: {target}")
-        if target.resolve() == self.path.resolve():
-            raise StoreError("A cél nem lehet maga az adatbázis.")
+        if exists:
+            target = target.resolve()                 # szimbolikus linknél a valódi fájlt cseréljük
         target.parent.mkdir(parents=True, exist_ok=True)
-        dest = sqlite3.connect(str(target))
+        tmp = target.with_name(f".{target.name}.mentes-{os.getpid()}.tmp")
+        tmp.unlink(missing_ok=True)
+        dest = sqlite3.connect(str(tmp))
         try:
             self._conn.backup(dest)
             dest.execute("PRAGMA journal_mode=DELETE")
-        except Exception:
             dest.close()
-            target.unlink(missing_ok=True)
+            os.replace(tmp, target)                   # atomikus csere
+        except BaseException:
+            try:
+                dest.close()
+            except sqlite3.Error:
+                pass
+            tmp.unlink(missing_ok=True)
             raise
-        dest.close()
