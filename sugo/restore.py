@@ -5,11 +5,16 @@ Az oldal tartalma új mentésként kerül be, így a régi állapot az előzmén
 """
 from __future__ import annotations
 
+import logging
+
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from .importer import load_page_html
 from .store import Node, Store, html_to_text
+
+
+log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -98,6 +103,7 @@ def restore_original_pages(store: Store, tree: dict, originals_dir, sources_dir,
             if not dry_run:
                 store.save_page(node.id, html)
                 result.assets += res.assets
+                log.info("Eredeti oldal visszaállítva: %s", label)
             result.restored.append(label)
 
     for titles, path in _leaves(tree):

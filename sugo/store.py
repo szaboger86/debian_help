@@ -9,6 +9,7 @@ Egy fájl marad: journal_mode=DELETE, így nincs -wal/-shm kísérőfájl.
 from __future__ import annotations
 
 import hashlib
+import logging
 import os
 import re
 import sqlite3
@@ -17,6 +18,8 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
+
+log = logging.getLogger(__name__)
 
 SCHEMA_VERSION = 1
 MAX_SNAPSHOTS = 10
@@ -196,6 +199,7 @@ class Store:
             conn.close()
             path.unlink(missing_ok=True)
             raise
+        log.info("Új adatbázis létrehozva: %s", path)
         return cls(conn, path)
 
     @staticmethod
@@ -232,6 +236,7 @@ class Store:
             raise StoreError(f"Az adatbázis nem nyitható meg: {path} ({e})") from e
         store = cls(conn, path)
         store._migrate(version)
+        log.info("Adatbázis megnyitva: %s (séma v%s)", path, version)
         return store
 
     @staticmethod
@@ -254,6 +259,7 @@ class Store:
                     self._conn.execute(sql)
                 version += 1
                 self.set_meta("schema_version", str(version))
+                log.info("Adatbázis-séma frissítve: v%s", version)
 
     def close(self) -> None:
         self._conn.close()
@@ -433,6 +439,7 @@ class Store:
                                (html, now, node_id))
             self._fts_set(node_id, node.title, html_to_text(html))
             self._add_snapshot(node_id, html, now)
+        log.debug("Oldal mentve: #%s „%s” (%d bájt)", node_id, node.title, len(html))
         return True
 
     def _add_snapshot(self, node_id: int, html: str, when: str) -> None:
@@ -479,6 +486,7 @@ class Store:
                    if self.get_node(i).deleted_at is None]
             self._conn.executemany("UPDATE nodes SET deleted_at=? WHERE id=?",
                                    [(stamp, i) for i in ids])
+        log.info("Kukába téve: #%s „%s” (%d elem)", node_id, node.title, len(ids))
 
     def trash(self) -> list[Node]:
         """A Kuka gyökér-elemei (amiket törölni kellett; az alattuk lévők velük együtt mozognak)."""
@@ -500,6 +508,7 @@ class Store:
                    if self.get_node(i).deleted_at == node.deleted_at]
             self._conn.executemany("UPDATE nodes SET deleted_at=NULL WHERE id=?",
                                    [(i,) for i in ids])
+            log.info("Visszaállítva a Kukából: #%s „%s” (%d elem)", node_id, node.title, len(ids))
             parent_ok = node.parent_id is None or self.get_node(node.parent_id).deleted_at is None
             if not parent_ok:
                 self._conn.execute("UPDATE nodes SET parent_id=NULL WHERE id=?", (node_id,))
@@ -515,6 +524,7 @@ class Store:
             ids = self._subtree_ids(node_id)
             self._conn.executemany("DELETE FROM nodes_fts WHERE rowid=?", [(i,) for i in ids])
             self._conn.execute("DELETE FROM nodes WHERE id=?", (node_id,))   # CASCADE: gyerekek, előzmények
+        log.warning("Véglegesen törölve: #%s „%s” (%d elem)", node_id, node.title, len(ids))
 
     def empty_trash(self) -> None:
         with self._tx():
@@ -538,6 +548,7 @@ class Store:
         (a név és a sémaverzió marad). Nem vonható vissza; a fájl is összehúzódik."""
         self.clear_all_rows()
         self.vacuum()
+        log.warning("Az adatbázis tartalma kiürítve: %s", self.path)
 
     # ------------------------------------------------------------------
     # Képek
@@ -556,6 +567,7 @@ class Store:
             cur = self._conn.execute(
                 "INSERT INTO assets(name, mime, data, sha256, created_at) VALUES (?, ?, ?, ?, ?)",
                 (name, mime, data, digest, _now()))
+            log.info("Új kép az adatbázisban: %s (%d bájt)", name, len(data))
             return cur.lastrowid, True
 
     def get_asset(self, asset_id: int) -> Asset:
@@ -628,6 +640,7 @@ class Store:
         with self._tx():
             self.set_meta("synced_fingerprint", self.fingerprint())
             self.set_meta("synced_file", str(file) if file else "")
+            self.set_meta("synced_at", _now() if file else "")
 
     def sync_state(self) -> tuple[str | None, bool]:
         """(a legutóbb betöltött/mentett fájl vagy None, van-e azóta nem mentett változás).
@@ -637,6 +650,25 @@ class Store:
         if synced is None:
             return file, not self.is_empty()
         return file, self.fingerprint() != synced and not self.is_empty()
+
+    def stats(self) -> dict:
+        """Számok az Adatbázis információ ablakhoz: oldalak, mappák, Kuka, képek, előzmények, fájlméret."""
+        c = self._conn
+        one = lambda sql: c.execute(sql).fetchone()[0]  # noqa: E731
+        return {
+            "pages": one("SELECT COUNT(*) FROM nodes WHERE kind='page' AND deleted_at IS NULL"),
+            "folders": one("SELECT COUNT(*) FROM nodes WHERE kind='folder' AND deleted_at IS NULL"),
+            "trash": one("SELECT COUNT(*) FROM nodes WHERE deleted_at IS NOT NULL"),
+            "assets": one("SELECT COUNT(*) FROM assets"),
+            "assets_bytes": one("SELECT COALESCE(SUM(LENGTH(data)), 0) FROM assets"),
+            "snapshots": one("SELECT COUNT(*) FROM snapshots"),
+            "file_bytes": self.path.stat().st_size if self.path.exists() else 0,
+        }
+
+    def sync_info(self) -> dict:
+        """A munka-adatbázis és a legutóbb betöltött/mentett .db fájl viszonya."""
+        file, unsynced = self.sync_state()
+        return {"file": file, "unsynced": unsynced, "at": self.get_meta("synced_at") or None}
 
     def replace_with(self, source) -> None:
         """A teljes tartalom lecserélése egy másik súgó-adatbázis-fájl tartalmára (betöltés).
@@ -653,6 +685,7 @@ class Store:
         self._conn.execute("PRAGMA foreign_keys=ON")
         self._conn.execute("PRAGMA journal_mode=DELETE")
         self._migrate(version)
+        log.info("Tartalom betöltve a programba: %s (%d bájt)", source, source.stat().st_size)
 
     @staticmethod
     def is_store_file(path) -> bool:
@@ -696,6 +729,7 @@ class Store:
             dest.execute("PRAGMA journal_mode=DELETE")
             dest.close()
             os.replace(tmp, target)                   # atomikus csere
+            log.info("Adatbázis mentve: %s → %s%s", self.path, target, " (felülírva)" if exists else "")
         except BaseException:
             try:
                 dest.close()

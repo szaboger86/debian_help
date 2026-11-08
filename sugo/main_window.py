@@ -1,6 +1,7 @@
 """Főablak: menüsor, a témafa és a dokumentumnézet összekötése, adatbázis-kezelés."""
 from __future__ import annotations
 
+import logging
 import sqlite3
 from pathlib import Path
 
@@ -15,6 +16,7 @@ from .config import APP_NAME, APP_VERSION
 from .dialogs import HistoryDialog, TrashDialog
 from .document_view import DocumentView
 from .exporter import export_html_folder
+from .info_dialogs import DbInfoDialog, LogDialog
 from .html_export import markdown_to_html
 from .importer import import_folder, load_page_html
 from .sample_help import populate_sample
@@ -24,6 +26,8 @@ from .store import Store, StoreError
 from .theme import apply_theme
 from .topic_tree import TopicTree
 from .user_settings import add_recent, clear_recent, recent_databases
+
+log = logging.getLogger(__name__)
 
 DB_FILTER = "Súgó-adatbázis (*.db);;Minden fájl (*)"
 
@@ -123,6 +127,7 @@ class MainWindow(QMainWindow):
             return
         self.view.set_edit_mode(False)
         self.view.load_node(node_id)
+        log.debug("Oldal megnyitva: #%s „%s”", node_id, self.view.title)
 
     def _guard_delete(self, node_id: int) -> bool:
         """Törlés előtt: ha a törlendő elem (vagy az egyik szülője) a szerkesztett oldal, rákérdez."""
@@ -211,21 +216,26 @@ class MainWindow(QMainWindow):
         try:
             Store.probe_version(path)                       # előbb ellenőrzés, még semmit nem módosítva
         except StoreError as e:
+            log.error("Adatbázis betöltése sikertelen (%s): %s", path, e)
             QMessageBox.critical(self, "Adatbázis betöltése", str(e))
             return False
         if not self.view.confirm_leave_edit():
             return False
         if not self._confirm_replace("Adatbázis betöltése", "Betöltés (felülírás)",
                                      f"a betöltés felülírja a(z) {path.name} tartalmával."):
+            log.info("Adatbázis betöltése megszakítva a felhasználó által: %s", path)
             return False
         self.view.set_edit_mode(False)
         try:
             self.store.replace_with(path)
             self.store.mark_synced(path)
         except (StoreError, OSError, sqlite3.Error) as e:
+            log.error("Adatbázis betöltése sikertelen (%s): %s", path, e)
             QMessageBox.critical(self, "Adatbázis betöltése", str(e))
             return False
         add_recent(path)
+        log.info("Adatbázis betöltve a programba: %s (%d oldal)", path,
+                 sum(1 for _d, n in self.store.walk() if not n.is_folder))
         self._after_content_replaced(f"Betöltve: {path.name}")
         return True
 
@@ -254,8 +264,10 @@ class MainWindow(QMainWindow):
             self.store.vacuum()
             self.store.mark_synced(None)
         except (StoreError, OSError) as e:
+            log.error("Új adatbázis létrehozása sikertelen: %s", e)
             QMessageBox.critical(self, "Új adatbázis", str(e))
             return False
+        log.info("Új adatbázis a programban (%s)", "példa-súgóval" if with_sample else "üresen")
         self._after_content_replaced("Új adatbázis")
         return True
 
@@ -303,9 +315,11 @@ class MainWindow(QMainWindow):
             self.store.backup_to(path, overwrite=bool(overwrite))
             self.store.mark_synced(path)
         except (StoreError, OSError) as e:
+            log.error("Adatbázis mentése sikertelen (%s): %s", path, e)
             QMessageBox.critical(self, "Adatbázis mentése", str(e))
             return False
         add_recent(path)
+        log.info("Adatbázis elmentve a felhasználó által: %s", path)
         self._rebuild_recent_menu()
         self._update_title()
         self.statusBar().showMessage(f"Adatbázis elmentve: {path}", 8000)
@@ -319,8 +333,11 @@ class MainWindow(QMainWindow):
         try:
             result = import_folder(self.store, folder, md_to_html=markdown_to_html)
         except (StoreError, OSError) as e:
+            log.error("Importálás sikertelen (%s): %s", folder, e)
             QMessageBox.critical(self, "Importálás", f"Az importálás nem sikerült, semmi nem került be:\n{e}")
             return False
+        log.info("Importálás kész: %s – %d oldal, %d mappa, %d kép, %d kihagyva, %d hiányzó kép",
+                 folder, result.pages, result.folders, result.assets, len(result.skipped), len(result.missing_assets))
         self.topics.reload()
         self._on_tree_changed()
         lines = [f"{result.pages} oldal és {result.folders} mappa került be, {result.assets} képpel."]
@@ -341,6 +358,7 @@ class MainWindow(QMainWindow):
         try:
             count = export_html_folder(self.store, folder)
         except (StoreError, OSError) as e:
+            log.error("Exportálás sikertelen (%s): %s", folder, e)
             QMessageBox.critical(self, "Exportálás", str(e))
             return False
         self.statusBar().showMessage(f"{count} oldal exportálva: {folder}", 8000)
@@ -371,8 +389,10 @@ class MainWindow(QMainWindow):
                 raise StoreError("A fájl nem importálható.")
             self.store.save_page(self.view.node_id, html)
         except (StoreError, OSError, UnicodeDecodeError) as e:
+            log.error("Tartalom cseréje sikertelen (%s): %s", path, e)
             QMessageBox.critical(self, "Tartalom cseréje", str(e))
             return False
+        log.info("Oldal tartalma lecserélve: „%s” ← %s", self.view.title, path)
         self.view.reload()
         self.statusBar().showMessage(f"Az oldal tartalma lecserélve: {path.name}", 8000)
         return True
@@ -389,8 +409,10 @@ class MainWindow(QMainWindow):
             self.store.clear_all()
             self.store.mark_synced(None)
         except (StoreError, OSError) as e:
+            log.error("Adatbázis ürítése sikertelen: %s", e)
             QMessageBox.critical(self, "Adatbázis ürítése", str(e))
             return False
+        log.warning("A program tartalma kiürítve a felhasználó kérésére")
         self._after_content_replaced("Kiürítve")
         return True
 
@@ -398,6 +420,7 @@ class MainWindow(QMainWindow):
     # Kuka, előzmények
     # ------------------------------------------------------------------
     def show_trash(self) -> None:
+        log.debug("Kuka megnyitva")
         dialog = TrashDialog(self.store, self)
         dialog.changed.connect(lambda: (self.topics.reload(), self._on_tree_changed()))
         dialog.exec_()
@@ -542,8 +565,16 @@ class MainWindow(QMainWindow):
         help_menu = menubar.addMenu("&Súgó")
         self.action_help = self._action("&Súgó", self.show_help, QKeySequence.HelpContents,
                                         "A program súgója (később készül el).")
+        self.action_db_info = self._action(
+            "&Adatbázis információ…", self.show_db_info,
+            tip="Hol van a program adatbázisa, melyik .db fájllal egyezik, és mi van benne.")
+        self.action_log = self._action(
+            "Alkalmazás&napló…", self.show_log,
+            tip="A program naplója (fájlba is íródik): események, figyelmeztetések, hibák; a naplózási szint állítható.")
         self.action_about = self._action("&Névjegy", self.show_about, tip="Információk a programról.")
         help_menu.addAction(self.action_help)
+        help_menu.addAction(self.action_db_info)
+        help_menu.addAction(self.action_log)
         help_menu.addSeparator()
         help_menu.addAction(self.action_about)
 
@@ -561,7 +592,8 @@ class MainWindow(QMainWindow):
                               (self.action_new_db, "Új adatbázis"), (self.action_open_db, "Adatbázis betöltése"),
                               (self.action_save_as, "Adatbázis mentése"), (self.action_import, "Importálás"),
                               (self.action_export, "Exportálás"), (self.action_history, "Korábbi állapotok"),
-                              (self.action_mode_ribbon, "Szalag mód"), (self.action_mode_menubar, "Menüsor mód")):
+                              (self.action_mode_ribbon, "Szalag mód"), (self.action_mode_menubar, "Menüsor mód"),
+                              (self.action_db_info, "Adatbázis információ"), (self.action_log, "Alkalmazásnapló")):
             action.setIconText(label)
 
         # --- klasszikus eszköztár: kisebb gombok (ikonokat később QSS-sel kaphatnak)
@@ -605,6 +637,8 @@ class MainWindow(QMainWindow):
         r.add_action_button(tab, self.action_mode_menubar)
         tab = r.add_tab("Súgó")
         r.add_action_button(tab, self.action_help)
+        r.add_action_button(tab, self.action_db_info)
+        r.add_action_button(tab, self.action_log)
         r.add_action_button(tab, self.action_about)
 
         file_menu = QMenu(self)                           # a szalag Fájl gombjának lenyíló menüje
@@ -643,6 +677,7 @@ class MainWindow(QMainWindow):
             mode = "menubar"
         if save:
             QSettings().setValue("ui/toolbar_mode", mode)
+            log.info("Eszköztár mód: %s", "szalag" if mode == "ribbon" else "menüsor")
         is_ribbon = mode == "ribbon"
         self.menuBar().setVisible(not is_ribbon)
         self.classic_toolbar.setVisible(not is_ribbon)
@@ -705,6 +740,7 @@ class MainWindow(QMainWindow):
             self.topics.collapse_all()
         self.topics.select_node(home)                     # kinyitja a kijelölt oldal szüleit, ha van
         self.view.load_node(home)
+        log.debug("Kezdőoldal: #%s", home)
         return True
 
     @staticmethod
@@ -712,6 +748,12 @@ class MainWindow(QMainWindow):
         """Összecsukja-e a Kezdőoldal a témafát? (Beállítások → Általános; alapból igen)"""
         value = QSettings().value("ui/collapse_tree_on_home", True)
         return value not in (False, "false", "0", 0)
+
+    def show_db_info(self) -> None:
+        DbInfoDialog(self.store, self).exec_()
+
+    def show_log(self) -> None:
+        LogDialog(self).exec_()
 
     def show_settings(self) -> None:
         dialog = SettingsDialog(self)
@@ -721,6 +763,7 @@ class MainWindow(QMainWindow):
 
     def set_theme(self, key: str) -> None:
         QSettings().setValue("theme", key)
+        log.info("Téma: %s", key)
         apply_theme(QApplication.instance(), key)
         self.view.toolbar.refresh_icons()
 

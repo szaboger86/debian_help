@@ -1,6 +1,7 @@
 """Jobb oldali panel: az adatbázisban lévő oldal megjelenítése és helyben szerkesztése."""
 from __future__ import annotations
 
+import logging
 import mimetypes
 from datetime import datetime
 from pathlib import Path
@@ -14,6 +15,8 @@ from PyQt5.QtWidgets import (
 from .html_export import export_html
 from .richtext_toolbar import RichTextToolbar
 from .store import Store, StoreError, asset_url, parse_asset_url
+
+log = logging.getLogger(__name__)
 
 MAX_IMAGE_WIDTH = 700       # ennél szélesebb képet beszúráskor ide kicsinyítünk
 
@@ -194,6 +197,7 @@ class DocumentView(QWidget):
         if self.edit_mode or not self.is_editable():
             return
         self.set_edit_mode(True)
+        log.debug("Szerkesztés indul: #%s „%s”", self.node_id, self.title)
         self.message.emit(f"Szerkesztés: {self.title}", 0)
 
     def cancel_editing(self) -> None:
@@ -218,9 +222,11 @@ class DocumentView(QWidget):
         try:
             self.store.save_page(self.node_id, export_html(doc))
         except StoreError as e:
+            log.error("Oldal mentése sikertelen (#%s): %s", self.node_id, e)
             QMessageBox.critical(self, "Hiba", f"Hiba a mentéskor: {e}")
             return False
         doc.setModified(False)
+        log.info("Oldal mentve: #%s „%s”", self.node_id, self.title)
         self.status_label.setText(f"✔ Mentve ({datetime.now().strftime('%H:%M:%S')})")
         self.message.emit(f"Mentve: {self.title}", 6000)
         self.saved.emit(self.node_id)
@@ -271,10 +277,12 @@ class DocumentView(QWidget):
         try:
             data = path.read_bytes()
         except OSError as e:
+            log.error("Kép beszúrása sikertelen (%s): %s", path, e)
             QMessageBox.warning(self, "Kép beszúrása", f"A fájl nem olvasható: {e}")
             return False
         image = QImage.fromData(data)
         if image.isNull():
+            log.warning("Kép beszúrása: nem érvényes kép: %s", path)
             QMessageBox.warning(self, "Kép beszúrása", "A fájl nem érvényes kép.")
             return False
         mime = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
@@ -285,5 +293,6 @@ class DocumentView(QWidget):
             fmt.setWidth(MAX_IMAGE_WIDTH)
             fmt.setHeight(round(image.height() * MAX_IMAGE_WIDTH / image.width()))
         self.browser.textCursor().insertImage(fmt)
+        log.info("Kép beszúrva: %s (%dx%d)", path.name, image.width(), image.height())
         self.browser.setFocus()
         return True

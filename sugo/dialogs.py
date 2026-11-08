@@ -1,6 +1,7 @@
 """Kuka és előzmények párbeszédablakok."""
 from __future__ import annotations
 
+import logging
 from datetime import datetime
 
 from PyQt5.QtCore import Qt, pyqtSignal
@@ -11,6 +12,9 @@ from PyQt5.QtWidgets import (
 
 from .document_view import StoreBrowser
 from .store import Store, StoreError
+
+
+log = logging.getLogger(__name__)
 
 
 def local_time(iso: str) -> str:
@@ -107,6 +111,7 @@ class TrashDialog(QDialog):
                 QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
             return
         self.store.empty_trash()
+        log.warning("A Kuka kiürítve")
         self.refresh()
         self.changed.emit()
 
@@ -171,4 +176,6 @@ class HistoryDialog(QDialog):
             QMessageBox.warning(self, "Visszaállítás", str(e))
             return
         self.restored = True
+        log.info("Oldal visszaállítva korábbi állapotra: #%s (előzmény #%s)", self.node_id,
+                 self.snapshots[row].id)
         self.accept()

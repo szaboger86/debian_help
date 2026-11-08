@@ -10,6 +10,8 @@ sugo-asset:<id> lesz. Csak az importált gyökérmappán belüli fájlokat olvas
 """
 from __future__ import annotations
 
+import logging
+
 import mimetypes
 import re
 from dataclasses import dataclass, field
@@ -25,6 +27,9 @@ _H1 = re.compile(r"<h1\b[^>]*>(.*?)</h1>", re.I | re.S)
 _URL_SCHEME = re.compile(r"^[a-z][a-z0-9+.-]*:", re.I)
 
 MdToHtml = Callable[[str, Path], str]       # (markdown szöveg, mappa a képekhez) -> HTML
+
+
+log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -159,9 +164,11 @@ def import_folder(store: Store, folder, parent_id: int | None = None, *,
                     continue
                 html = _read_page_html(store, entry, root, result, md_to_html)
                 if html is None:
+                    log.warning("Importálás: kihagyva: %s", entry)
                     continue
                 store.add_page(parent_id, guess_title(html, entry.stem), html)
                 result.pages += 1
+                log.debug("Importálva: %s", entry)
     return result
 
 

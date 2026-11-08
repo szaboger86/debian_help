@@ -23,6 +23,7 @@ from sugo import user_settings  # noqa: E402
 from sugo.app import open_working_store  # noqa: E402
 from sugo.dialogs import HistoryDialog, TrashDialog  # noqa: E402
 from sugo.main_window import MainWindow  # noqa: E402
+from sugo import app_logging  # noqa: E402
 from sugo.sample_help import populate_sample  # noqa: E402
 from sugo.settings_dialog import SettingsDialog  # noqa: E402
 from sugo.config import THEMES  # noqa: E402
@@ -39,6 +40,7 @@ class GuiTestCase(unittest.TestCase):
         self.dir = Path(self._tmp.name)
         QSettings().clear()
         QSettings.setPath(QSettings.NativeFormat, QSettings.UserScope, str(self.dir / "qs"))
+        app_logging.setup_logging("DEBUG", self.dir / "logs", console=False)
         self.store = Store.create(self.dir / "t.db", name="Teszt")        # a program munka-adatbázisa
         populate_sample(self.store)
         self.store.mark_synced(None)                                       # kezdő példa-súgó: nem "mentetlen munka"
@@ -50,6 +52,7 @@ class GuiTestCase(unittest.TestCase):
     def tearDown(self):
         with mock.patch.object(type(self.win.view), "confirm_leave_edit", return_value=True):
             self.win.close()                     # a tesztek végén nem kérdezünk rá a mentetlen szerkesztésre
+        app_logging.shutdown_logging()
         QSettings().clear()
         self._tmp.cleanup()
 
@@ -970,6 +973,96 @@ class TestToolbarModes(GuiTestCase):
     def test_every_ribbon_and_menu_action_has_tooltip(self):
         for a in self.menu_actions():
             self.assertTrue(a.toolTip().strip(), a.text())
+
+
+class TestLoggingIntegration(GuiTestCase):
+    def log_text(self):
+        return app_logging.log_file().read_text(encoding="utf-8")
+
+    def test_database_operations_are_logged(self):
+        path = self.dir / "mentett.db"
+        self.win.save_database_as(path)
+        self.assertIn("Adatbázis elmentve a felhasználó által: " + str(path), self.log_text())
+        self.assertIn("Adatbázis mentve:", self.log_text())                      # a tároló rétegé is
+        self.win.clear_database(confirm=False)
+        self.assertIn("WARNING: A program tartalma kiürítve", self.log_text())
+        self.win.open_database(path)
+        self.assertIn("Adatbázis betöltve a programba: " + str(path), self.log_text())
+        self.assertIn("Tartalom betöltve a programba", self.log_text())
+
+    def test_failed_load_is_logged_as_error(self):
+        bad = self.dir / "rossz.db"
+        bad.write_text("nem adatbázis")
+        with mock.patch.object(QMessageBox, "critical"):
+            self.win.open_database(bad)
+        self.assertRegex(self.log_text(), r"ERROR: Adatbázis betöltése sikertelen")
+
+    def test_cancelled_load_is_logged(self):
+        other = self.dir / "mas.db"
+        Store.create(other).close()
+        self.win.topics.create_page("Mentetlen")
+        with mock.patch.object(MainWindow, "_choose", return_value="cancel"):
+            self.win.open_database(other)
+        self.assertIn("megszakítva a felhasználó által", self.log_text())
+
+    def test_tree_and_page_actions_are_logged(self):
+        node = self.t.create_page("Naplózott oldal")
+        self.t.rename_selected("Átnevezett naplózott")
+        self.t.delete_selected(confirm=False)
+        text = self.log_text()
+        self.assertIn("Új oldal: #", text)
+        self.assertIn("Átnevezve:", text)
+        self.assertIn("Kukába téve:", text)
+        self.assertTrue(node)
+
+    def test_editing_and_saving_logged(self):
+        self.win.action_edit.trigger()
+        self.edit_append("x")
+        self.v.save_current()
+        text = self.log_text()
+        self.assertIn("DEBUG: Szerkesztés indul", text)
+        self.assertIn("INFO: Oldal mentve:", text)
+
+    def test_settings_changes_logged(self):
+        self.win.set_theme("dark")
+        self.win.set_toolbar_mode("ribbon")
+        text = self.log_text()
+        self.assertIn("INFO: Téma: dark", text)
+        self.assertIn("INFO: Eszköztár mód: szalag", text)
+
+    def test_debug_lines_disappear_when_level_is_raised(self):
+        app_logging.change_level("INFO")
+        self.win.open_topic(self.page_id("Billentyűparancsok"))
+        self.assertNotIn("Oldal megnyitva:", self.log_text())
+        app_logging.change_level("DEBUG")
+        self.win.open_topic(self.page_id("Az adatbázis"))
+        self.assertIn("Oldal megnyitva:", self.log_text())
+
+    def test_help_menu_and_ribbon_entries(self):
+        top = {a.text().replace("&", ""): a.menu() for a in self.win.menuBar().actions()}
+        help_items = [a.text().replace("&", "") for a in top["Súgó"].actions() if a.text()]
+        self.assertEqual(help_items, ["Súgó", "Adatbázis információ…", "Alkalmazásnapló…", "Névjegy"])
+        self.assertIn(self.win.action_db_info, self.win.ribbon.tab_actions())
+        self.assertIn(self.win.action_log, self.win.ribbon.tab_actions())
+
+    def test_actions_open_the_dialogs(self):
+        from sugo.info_dialogs import DbInfoDialog, LogDialog
+        opened = []
+        with mock.patch.object(DbInfoDialog, "exec_", lambda d: opened.append(("db", d)) or 0), \
+                mock.patch.object(LogDialog, "exec_", lambda d: opened.append(("log", d)) or 0):
+            self.win.action_db_info.trigger()
+            self.win.action_log.trigger()
+        self.assertEqual([k for k, _d in opened], ["db", "log"])
+        self.assertEqual(opened[0][1].store, self.win.store)
+        self.assertIn("Adatbázis", opened[0][1].value_labels["A program adatbázisa"].parent().windowTitle())
+
+    def test_log_level_in_settings_general_page(self):
+        dialog = SettingsDialog(self.win)
+        self.assertEqual(dialog.log_level_box.currentData(), app_logging.saved_level())
+        dialog.log_level_box.setCurrentIndex(dialog.log_level_box.findData("ERROR"))
+        dialog.log_level_box.activated.emit(dialog.log_level_box.currentIndex())
+        self.assertEqual(app_logging.current_level(), "ERROR")
+        self.assertTrue(dialog.log_level_box.toolTip().strip())
 
 
 class TestSettingsDialog(GuiTestCase):

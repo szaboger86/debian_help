@@ -1,22 +1,20 @@
 """Belépési pont: QApplication, téma, adatbázis megnyitása/létrehozása, főablak."""
+import logging
 import sys
 from pathlib import Path
 
-from PyQt5.QtCore import QSettings, qInstallMessageHandler
+from PyQt5.QtCore import QSettings, QT_VERSION_STR, qInstallMessageHandler
 from PyQt5.QtWidgets import QApplication, QMessageBox
 
+from . import app_logging
+from .config import APP_NAME, APP_VERSION
 from .main_window import MainWindow
 from .sample_help import populate_sample
 from .store import Store, StoreError
 from .theme import apply_theme, init_system_palette
 from .user_settings import default_db_path
 
-
-def _qt_message_filter(mode, context, message):
-    """Az ártalmatlan Wayland-figyelmeztetés elnyelése, a többi üzenet marad."""
-    if "QWindow::requestActivate()" in message:
-        return
-    print(message, file=sys.stderr)
+log = logging.getLogger(__name__)
 
 
 def open_working_store() -> Store:
@@ -32,21 +30,32 @@ def open_working_store() -> Store:
 
 
 def main() -> int:
-    qInstallMessageHandler(_qt_message_filter)
     app = QApplication(sys.argv)
     app.setApplicationName("debian-sugo")
     app.setOrganizationName("debian-sugo")
+    app_logging.setup_logging(app_logging.saved_level())
+    app_logging.install_excepthook()
+    qInstallMessageHandler(app_logging.qt_message_handler)        # a Qt üzenetei is a naplóba
+    log.info("=== %s %s indul (Python %s, Qt %s) ===", APP_NAME, APP_VERSION,
+             sys.version.split()[0], QT_VERSION_STR)
     init_system_palette(app)
     apply_theme(app, QSettings().value("theme", "auto"))
 
     try:
         store = open_working_store()
     except (StoreError, OSError) as e:
+        log.error("A program adatbázisa nem nyitható meg (%s): %s", default_db_path(), e)
         QMessageBox.critical(None, "Debian Súgó",
                              f"A program adatbázisa nem nyitható meg:\n{e}\n\nHelye: {default_db_path()}")
+        app_logging.shutdown_logging()
         return 1
+    log.info("A program adatbázisa: %s (%s)", store.path, store.sync_info()["file"] or "nincs fájlhoz kötve")
     window = MainWindow(store)
     window.show()
     if len(sys.argv) > 1:                        # debian-sugo.py fájl.db: betöltés a programba
+        log.info("Parancssori fájl betöltése: %s", sys.argv[1])
         window.open_database(sys.argv[1])
-    return app.exec_()
+    code = app.exec_()
+    log.info("=== %s kilép (kód: %s) ===", APP_NAME, code)
+    app_logging.shutdown_logging()
+    return code

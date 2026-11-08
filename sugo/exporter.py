@@ -1,6 +1,8 @@
 """Az adatbázis exportálása HTML-fájlokba (mappaszerkezet = menüfa). GUI-független."""
 from __future__ import annotations
 
+import logging
+
 import mimetypes
 import re
 from pathlib import Path
@@ -10,6 +12,8 @@ from .store import Store, StoreError, parse_asset_url
 _ASSET_REF = re.compile(r"sugo-asset:(?://)?(\d+)")
 _BAD_CHARS = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
 
+
+log = logging.getLogger(__name__)
 
 def safe_name(title: str) -> str:
     name = _BAD_CHARS.sub("_", title).strip().strip(".")
@@ -73,6 +77,7 @@ def export_html_folder(store: Store, target) -> int:
                 pages += 1
 
     export_level(None, target, 0)
+    log.info("HTML-exportálás kész: %d oldal, %d kép → %s", pages, len(asset_files), target)
     return pages
 
 

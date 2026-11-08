@@ -8,6 +8,7 @@ from PyQt5.QtWidgets import (
     QVBoxLayout, QWidget,
 )
 
+from . import app_logging
 from .config import THEMES
 
 TOOLBAR_MODES = {
@@ -99,6 +100,19 @@ class SettingsDialog(QDialog):
         self.collapse_box.toggled.connect(
             lambda on: QSettings().setValue("ui/collapse_tree_on_home", on))
         form.addRow(self.collapse_box)
+
+        self.log_level_box = QComboBox(page)
+        for name, (_value, label) in app_logging.LEVELS.items():
+            self.log_level_box.addItem(label, name)
+        self.log_level_box.setCurrentIndex(max(0, self.log_level_box.findData(app_logging.saved_level())))
+        self.log_level_box.setToolTip(
+            "Mi kerüljön a naplóba (Súgó → Alkalmazásnapló). Normál használathoz az INFO elég, "
+            "hibakereséshez a DEBUG. Azonnal érvénybe lép és megmarad.")
+        self.log_level_box.activated.connect(
+            lambda i: app_logging.change_level(self.log_level_box.itemData(i)))
+        label = QLabel("Naplózási szint:", page)
+        label.setToolTip(self.log_level_box.toolTip())
+        form.addRow(label, self.log_level_box)
         return page
 
     def _on_theme_chosen(self, index: int) -> None:

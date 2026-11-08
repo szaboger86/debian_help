@@ -558,6 +558,36 @@ class TestWorkingCopy(StoreTestCase):
         self.assertTrue(p)
 
 
+class TestStatsAndSyncInfo(StoreTestCase):
+    def test_stats_counts_everything_separately(self):
+        f = self.store.add_folder(None, "Mappa")
+        a = self.store.add_page(f, "A", "<p>a</p>")
+        b = self.store.add_page(None, "B", "<p>b</p>")
+        self.store.save_page(a, "<p>a2</p>")
+        self.store.add_asset("k.png", "image/png", b"x" * 1000)
+        self.store.delete(b)
+        st = self.store.stats()
+        self.assertEqual((st["pages"], st["folders"], st["trash"]), (1, 1, 1))
+        self.assertEqual((st["assets"], st["assets_bytes"]), (1, 1000))
+        self.assertGreaterEqual(st["snapshots"], 3)                          # A: 2, B: 1
+        self.assertGreater(st["file_bytes"], 0)
+
+    def test_stats_of_empty_database(self):
+        st = self.store.stats()
+        self.assertEqual((st["pages"], st["folders"], st["trash"], st["assets"], st["snapshots"]), (0, 0, 0, 0, 0))
+
+    def test_sync_info_states_and_time(self):
+        self.assertEqual(self.store.sync_info(), {"file": None, "unsynced": False, "at": None})
+        self.store.add_page(None, "A", "<p>x</p>")
+        self.assertEqual(self.store.sync_info()["unsynced"], True)
+        self.store.mark_synced(self.dir / "mentett.db")
+        info = self.store.sync_info()
+        self.assertEqual((info["file"], info["unsynced"]), (str(self.dir / "mentett.db"), False))
+        self.assertRegex(info["at"], r"^\d{4}-\d\d-\d\dT")
+        self.store.mark_synced(None)
+        self.assertIsNone(self.store.sync_info()["at"])
+
+
 class TestBackupOverwrite(StoreTestCase):
     def test_overwrite_replaces_existing_database(self):
         target = self.dir / "cel.db"

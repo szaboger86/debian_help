@@ -1,6 +1,8 @@
 """Bal oldali panel: keresősáv + témafa az adatbázisból (új/átnevezés/törlés/húzás)."""
 from __future__ import annotations
 
+import logging
+
 from PyQt5.QtCore import Qt, pyqtSignal
 from PyQt5.QtWidgets import (
     QAbstractItemView, QInputDialog, QLineEdit, QMenu, QMessageBox, QPushButton, QStyle,
@@ -8,6 +10,8 @@ from PyQt5.QtWidgets import (
 )
 
 from .store import Store, StoreError
+
+log = logging.getLogger(__name__)
 
 ID_ROLE = Qt.UserRole
 KIND_ROLE = Qt.UserRole + 1
@@ -212,6 +216,7 @@ class TopicTree(QWidget):
         except StoreError as e:
             QMessageBox.warning(self, "Új oldal", str(e))
             return None
+        log.info("Új oldal: #%s „%s”", node_id, title)
         self.reload(select_id=node_id)
         self.changed.emit()
         self.topic_chosen.emit(node_id)
@@ -226,8 +231,10 @@ class TopicTree(QWidget):
         try:
             node_id = self.store.add_folder(self._target_parent_id(), title)
         except StoreError as e:
+            log.error("Új mappa létrehozása sikertelen: %s", e)
             QMessageBox.warning(self, "Új mappa", str(e))
             return None
+        log.info("Új mappa: #%s „%s”", node_id, title)
         self.reload(select_id=node_id)
         self.changed.emit()
         return node_id
@@ -242,6 +249,7 @@ class TopicTree(QWidget):
             return False
         try:
             self.store.rename(node_id, title)
+            log.info("Átnevezve: #%s „%s” → „%s”", node_id, old, title)
         except StoreError as e:
             QMessageBox.warning(self, "Átnevezés", str(e))
             return False
@@ -294,6 +302,7 @@ class TopicTree(QWidget):
                         return
                     index = siblings.index(target_id) + (0 if pos == above else 1)
             store.move(dragged_id, parent, index)
+            log.info("Áthelyezve: #%s → szülő: %s, hely: %s", dragged_id, parent, index)
         except StoreError as e:
             QMessageBox.warning(self, "Áthelyezés", str(e))
             return
