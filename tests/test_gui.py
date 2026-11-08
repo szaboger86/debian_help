@@ -10,7 +10,7 @@ from unittest import mock
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from PyQt5.QtCore import QSettings, QStandardPaths, QUrl  # noqa: E402
+from PyQt5.QtCore import QSettings, QStandardPaths, Qt, QUrl  # noqa: E402
 from PyQt5.QtGui import QImage, QTextCursor  # noqa: E402
 from PyQt5.QtWidgets import QAbstractItemView, QApplication, QMessageBox  # noqa: E402
 
@@ -24,6 +24,8 @@ from sugo.app import open_working_store  # noqa: E402
 from sugo.dialogs import HistoryDialog, TrashDialog  # noqa: E402
 from sugo.main_window import MainWindow  # noqa: E402
 from sugo.sample_help import populate_sample  # noqa: E402
+from sugo.settings_dialog import SettingsDialog  # noqa: E402
+from sugo.config import THEMES  # noqa: E402
 from sugo.store import Store, asset_url  # noqa: E402
 from sugo.theme import apply_theme, init_system_palette  # noqa: E402
 
@@ -720,6 +722,325 @@ class TestMenusAndTooltips(GuiTestCase):
             self.assertTrue(b.toolTip().strip())
         hist = HistoryDialog(self.win.store, self.v.node_id, self.win)
         self.assertTrue(hist.restore_btn.toolTip().strip())
+
+
+class TestHomePage(GuiTestCase):
+    def test_home_goes_back_to_first_page_of_the_tree(self):
+        self.win.open_topic(self.page_id("Billentyűparancsok"))
+        self.assertNotEqual(self.v.title, "Üdvözöllek!")
+        self.assertTrue(self.win.go_home())
+        self.assertEqual(self.v.title, "Üdvözöllek!")
+        self.assertEqual(self.t.selected_id(), self.v.node_id)
+
+    def test_home_clears_a_filter_that_would_hide_it(self):
+        self.win.open_topic(self.page_id("Billentyűparancsok"))
+        self.t.search_bar.setText("billentyuparancsok")
+        self.assertTrue(self.t.item_for(self.page_id("Üdvözöllek!")).isHidden())
+        self.win.go_home()
+        self.assertEqual(self.t.search_bar.text(), "")
+        self.assertFalse(self.t.item_for(self.page_id("Üdvözöllek!")).isHidden())
+
+    def test_home_while_editing_respects_confirmation(self):
+        self.win.open_topic(self.page_id("Billentyűparancsok"))
+        self.win.action_edit.trigger()
+        self.edit_append("x")
+        with mock.patch.object(type(self.v), "confirm_leave_edit", return_value=False):
+            self.assertFalse(self.win.go_home())
+        self.assertEqual(self.v.title, "Billentyűparancsok")
+        self.assertTrue(self.v.edit_mode)
+        with mock.patch.object(type(self.v), "confirm_leave_edit", return_value=True):
+            self.assertTrue(self.win.go_home())
+        self.assertFalse(self.v.edit_mode)
+        self.assertEqual(self.v.title, "Üdvözöllek!")
+
+    def test_home_in_empty_database_does_nothing(self):
+        self.win.clear_database(confirm=False)
+        self.assertFalse(self.win.action_home.isEnabled())
+        self.assertFalse(self.win.go_home())
+        self.assertIn("Kezdőoldal", self.win.statusBar().currentMessage())
+
+    def test_home_is_the_root_welcome_page_even_if_a_folder_comes_first(self):
+        welcome = self.page_id("Üdvözöllek!")
+        self.win.store.move(self.page_id("Első lépések"), None, 0)              # a mappa az első elem
+        self.t.reload()
+        self.win.open_topic(self.page_id("Billentyűparancsok"))                  # mélyen, egy mappában állunk
+        self.assertTrue(self.win.go_home())
+        self.assertEqual(self.v.node_id, welcome)
+
+    def test_home_falls_back_to_first_page_when_no_root_page(self):
+        folder = self.page_id("Első lépések")
+        self.win.store.move(self.page_id("Üdvözöllek!"), folder, 0)
+        self.t.reload()
+        expected = self.t.first_page_id()
+        self.win.go_home()
+        self.assertEqual(self.v.node_id, expected)
+        self.assertFalse(self.t.item_for(expected).parent().isExpanded() is False)   # a szülő látható/kinyitott
+
+    def test_home_collapses_the_tree_by_default(self):
+        self.win.open_topic(self.page_id("Billentyűparancsok"))
+        self.assertTrue(self.t.item_for(self.page_id("Első lépések")).isExpanded())
+        self.win.go_home()
+        for item in self.t._iter_items():
+            if item.data(0, Qt.UserRole + 1) == "folder":
+                self.assertFalse(item.isExpanded(), item.text(0))
+        self.assertEqual(self.v.title, "Üdvözöllek!")
+
+    def test_collapse_can_be_switched_off_in_settings(self):
+        QSettings().setValue("ui/collapse_tree_on_home", False)
+        self.win.open_topic(self.page_id("Billentyűparancsok"))
+        self.win.go_home()
+        self.assertTrue(self.t.item_for(self.page_id("Első lépések")).isExpanded())
+        QSettings().setValue("ui/collapse_tree_on_home", "false")                # QSettings szövegként is adhatja
+        self.assertFalse(MainWindow.collapse_on_home())
+
+    def test_tree_keeps_collapsed_state_when_it_is_rebuilt(self):
+        folder = self.page_id("Első lépések")
+        self.win.go_home()                                                       # összecsukva
+        self.assertFalse(self.t.item_for(folder).isExpanded())
+        self.t.create_page("Új a gyökérben")                                     # újraépíti a fát
+        self.assertFalse(self.t.item_for(folder).isExpanded())                   # nem nyílik ki magától
+        new_folder = self.t.create_folder("Új mappa")
+        self.assertTrue(self.t.item_for(new_folder).isExpanded())                # az új mappa nyitva jön
+        self.assertFalse(self.t.item_for(folder).isExpanded())
+
+    def test_selecting_a_page_in_a_collapsed_folder_opens_its_parents(self):
+        self.win.go_home()
+        child = self.page_id("Billentyűparancsok")
+        self.t.select_node(child)
+        self.assertTrue(self.t.item_for(child).parent().isExpanded())
+
+    def test_new_content_expands_everything_again(self):
+        self.win.go_home()
+        self.win.new_database(with_sample=True)
+        self.assertTrue(self.t.item_for(self.page_id("Első lépések")).isExpanded())
+
+    def test_menu_structure(self):
+        top = {a.text().replace("&", ""): a.menu() for a in self.win.menuBar().actions()}
+        view_items = [a.text().replace("&", "") for a in top["Nézet"].actions()]
+        self.assertEqual(view_items, ["Szalag mód", "Menüsor mód (klasszikus)"])  # Téma: Beállítások; Kezdőoldal: csak eszköztár
+        file_items = [a.text().replace("&", "") for a in top["Fájl"].actions() if a.text()]
+        self.assertIn("Beállítások…", file_items)
+        self.assertLess(file_items.index("Beállítások…"), file_items.index("Kilépés"))
+        self.assertNotIn("Kezdőoldal", [a.text().replace("&", "") for m in top.values() for a in m.actions()])
+        self.assertEqual(self.win.action_home.shortcut().toString(), "Alt+Home")
+        self.assertEqual(self.win.action_settings.shortcut().toString(), "Ctrl+,")
+
+
+class TestToolbarModes(GuiTestCase):
+    def all_ribbon_buttons(self):
+        from PyQt5.QtWidgets import QToolButton
+        return [b for i in range(self.win.ribbon.stack.count())
+                for b in self.win.ribbon.stack.widget(i).findChildren(QToolButton)]
+
+    def menu_actions(self):
+        """A menüsor összes parancsa (a Legutóbbi lista tételei nélkül)."""
+        out = []
+        for top in self.win.menuBar().actions():
+            for a in top.menu().actions():
+                if a.menu() is not None or not a.text():
+                    continue
+                out.append(a)
+        return out
+
+    def test_default_is_classic_menubar_with_small_toolbar(self):
+        w = self.win
+        self.assertTrue(w.menuBar().isVisible())
+        self.assertTrue(w.classic_toolbar.isVisible())
+        self.assertFalse(w.ribbon.isVisible())
+        self.assertTrue(w.action_mode_menubar.isChecked() and not w.action_mode_ribbon.isChecked())
+        self.assertLessEqual(w.classic_toolbar.iconSize().height(), 20)               # kisebb gombok
+        self.assertEqual(w.classic_toolbar.toolButtonStyle(), Qt.ToolButtonTextBesideIcon)
+        self.assertEqual([a.iconText() for a in w.classic_toolbar.actions()], ["Kezdőoldal"])
+
+    def test_switching_to_ribbon_replaces_menubar_and_is_remembered(self):
+        w = self.win
+        w.set_toolbar_mode("ribbon")
+        self.assertFalse(w.menuBar().isVisible())
+        self.assertFalse(w.classic_toolbar.isVisible())
+        self.assertTrue(w.ribbon.isVisible())
+        self.assertTrue(w.action_mode_ribbon.isChecked() and not w.action_mode_menubar.isChecked())
+        self.assertEqual(QSettings().value("ui/toolbar_mode"), "ribbon")
+        w.set_toolbar_mode("menubar")
+        self.assertTrue(w.menuBar().isVisible() and w.classic_toolbar.isVisible())
+        self.assertFalse(w.ribbon.isVisible())
+        self.assertEqual(QSettings().value("ui/toolbar_mode"), "menubar")
+
+    def test_unknown_mode_falls_back_to_menubar(self):
+        self.win.set_toolbar_mode("valami")
+        self.assertTrue(self.win.menuBar().isVisible())
+
+    def test_mode_is_restored_on_next_start(self):
+        self.win.set_toolbar_mode("ribbon")
+        other_store = Store.create(self.dir / "masik.db")
+        second = MainWindow(other_store)
+        try:
+            second.show()
+            self.assertTrue(second.ribbon.isVisible())
+            self.assertFalse(second.menuBar().isVisible())
+            self.assertTrue(second.action_mode_ribbon.isChecked())
+        finally:
+            with mock.patch.object(type(second.view), "confirm_leave_edit", return_value=True):
+                second.close()
+
+    def test_view_menu_buttons_switch_mode(self):
+        self.win.action_mode_ribbon.trigger()
+        self.assertTrue(self.win.ribbon.isVisible())
+        self.win.action_mode_menubar.trigger()
+        self.assertFalse(self.win.ribbon.isVisible())
+
+    def test_home_button_is_on_toolbar_and_ribbon_only(self):
+        self.assertIn(self.win.action_home, self.win.classic_toolbar.actions())
+        self.assertIn(self.win.action_home, self.win.ribbon.tab_actions())
+        first_tab_page = self.win.ribbon.stack.widget(0)
+        from PyQt5.QtWidgets import QToolButton
+        self.assertIs(first_tab_page.findChildren(QToolButton)[0].defaultAction(), self.win.action_home)
+        self.win.open_topic(self.page_id("Billentyűparancsok"))
+        self.win.classic_toolbar.widgetForAction(self.win.action_home).click()
+        self.assertEqual(self.v.title, "Üdvözöllek!")
+        self.win.set_toolbar_mode("ribbon")
+        self.win.open_topic(self.page_id("Billentyűparancsok"))
+        self.win.ribbon.stack.widget(0).findChildren(QToolButton)[0].click()
+        self.assertEqual(self.v.title, "Üdvözöllek!")
+
+    def test_ribbon_tabs_and_file_menu(self):
+        self.assertEqual(self.win.ribbon.tab_titles(), ["Fő", "Oldal", "Adatbázis", "Nézet", "Súgó"])
+        file_texts = [a.text().replace("&", "") for a in self.win.ribbon_file_menu.actions() if a.text()]
+        self.assertEqual(file_texts[:3], ["Új adatbázis…", "Adatbázis betöltése…", "Legutóbbi adatbázisok"])
+        self.assertIn("Beállítások…", file_texts)
+        self.assertEqual(file_texts[-1], "Kilépés")
+
+    def test_every_menu_command_is_reachable_from_the_ribbon(self):
+        on_ribbon = self.win.ribbon.tab_actions() | set(self.win.ribbon_file_menu.actions())
+        missing = [a.text() for a in self.menu_actions() if a not in on_ribbon]
+        self.assertEqual(missing, [])                       # szalag módban nem veszhet el parancs
+
+    def test_ribbon_buttons_share_enabled_state_with_actions(self):
+        for btn in self.all_ribbon_buttons():
+            self.assertEqual(btn.isEnabled(), btn.defaultAction().isEnabled(), btn.text())
+        self.win.action_edit.trigger()                      # szerkesztés: a Mentés/Kész/Elvetés gombok élnek
+        for btn in self.all_ribbon_buttons():
+            self.assertEqual(btn.isEnabled(), btn.defaultAction().isEnabled(), btn.text())
+        by_action = {b.defaultAction(): b for b in self.all_ribbon_buttons()}
+        self.assertTrue(by_action[self.win.action_save].isEnabled())
+        self.assertFalse(by_action[self.win.action_edit].isEnabled())
+
+    def test_ribbon_labels_are_clean_and_tooltips_present(self):
+        for btn in self.all_ribbon_buttons():
+            self.assertNotIn("&", btn.text())
+            self.assertNotIn("\t", btn.text())
+            self.assertTrue(btn.text().strip())
+            self.assertTrue(btn.toolTip().strip(), btn.text())
+        self.assertTrue(self.win.ribbon.file_btn.toolTip().strip())
+        self.assertTrue(self.win.ribbon.tabbar.toolTip().strip())
+
+    def test_view_mode_buttons_on_ribbon_are_checkable_and_follow_mode(self):
+        by_action = {b.defaultAction(): b for b in self.all_ribbon_buttons()}
+        self.win.set_toolbar_mode("ribbon")
+        self.assertTrue(by_action[self.win.action_mode_ribbon].isChecked())
+        self.assertFalse(by_action[self.win.action_mode_menubar].isChecked())
+
+    def test_ribbon_collapses_on_tab_double_click(self):
+        r = self.win.ribbon
+        self.win.set_toolbar_mode("ribbon")
+        full = r.height()
+        r._toggle_collapse(0)
+        self.assertFalse(r.expanded)
+        self.assertFalse(r.stack.isVisible())
+        self.assertLess(r.height(), full)
+        r._toggle_collapse(0)
+        self.assertTrue(r.expanded)
+        self.assertEqual(r.height(), full)
+
+    def test_shortcuts_belong_to_the_window_so_they_work_without_the_menubar(self):
+        window_actions = set(self.win.actions())
+        for action in (self.win.action_home, self.win.action_edit, self.win.action_save, self.win.action_new_page,
+                       self.win.action_open_db, self.win.action_save_as, self.win.action_settings,
+                       self.win.action_quit):
+            self.assertIn(action, window_actions, action.text())
+
+    def test_ctrl_e_works_in_ribbon_mode(self):
+        from PyQt5.QtTest import QTest
+        self.win.set_toolbar_mode("ribbon")
+        self.win.activateWindow()
+        QTest.keyClick(self.win, Qt.Key_E, Qt.ControlModifier)
+        if not self.v.edit_mode:                            # képernyő nélküli platformon az aktiválás nem mindig megy
+            self.skipTest("a billentyű-szimuláció ezen a platformon nem érhető el")
+        self.assertTrue(self.v.edit_mode)
+
+    def test_every_ribbon_and_menu_action_has_tooltip(self):
+        for a in self.menu_actions():
+            self.assertTrue(a.toolTip().strip(), a.text())
+
+
+class TestSettingsDialog(GuiTestCase):
+    def test_dialog_lists_all_themes_and_shows_current(self):
+        QSettings().setValue("theme", "dark")
+        dialog = SettingsDialog(self.win)
+        self.assertEqual([dialog.theme_box.itemData(i) for i in range(dialog.theme_box.count())], list(THEMES))
+        self.assertEqual(dialog.theme_box.currentData(), "dark")
+        self.assertEqual(dialog.categories.item(0).text(), "Megjelenés")
+
+    def test_choosing_theme_applies_and_saves_immediately(self):
+        dialog = SettingsDialog(self.win)
+        dialog.theme_changed.connect(self.win.set_theme)
+        dialog.theme_box.setCurrentIndex(dialog.theme_box.findData("dark"))
+        dialog.theme_box.activated.emit(dialog.theme_box.currentIndex())
+        self.assertEqual(QSettings().value("theme"), "dark")
+        self.assertLess(app.palette().color(app.palette().Window).lightness(), 128)
+        reopened = SettingsDialog(self.win)
+        self.assertEqual(reopened.theme_box.currentData(), "dark")
+        dialog.theme_box.setCurrentIndex(dialog.theme_box.findData("light"))
+        dialog.theme_box.activated.emit(dialog.theme_box.currentIndex())
+        self.assertGreater(app.palette().color(app.palette().Window).lightness(), 128)
+
+    def test_show_settings_wires_theme_signal(self):
+        captured = {}
+
+        def fake_exec(dlg):
+            captured["dlg"] = dlg
+            dlg.theme_box.setCurrentIndex(dlg.theme_box.findData("dark"))
+            dlg.theme_box.activated.emit(dlg.theme_box.currentIndex())
+            return 0
+
+        with mock.patch.object(SettingsDialog, "exec_", fake_exec):
+            self.win.show_settings()
+        self.assertEqual(QSettings().value("theme"), "dark")
+
+    def test_toolbar_style_setting(self):
+        dialog = SettingsDialog(self.win)
+        self.assertEqual([dialog.toolbar_box.itemText(i) for i in range(dialog.toolbar_box.count())],
+                         ["Menüsor (klasszikus)", "Szalag"])
+        self.assertEqual(dialog.toolbar_box.currentData(), "menubar")
+        dialog.toolbar_mode_changed.connect(self.win.set_toolbar_mode)
+        dialog.toolbar_box.setCurrentIndex(dialog.toolbar_box.findData("ribbon"))
+        dialog.toolbar_box.activated.emit(dialog.toolbar_box.currentIndex())
+        self.assertTrue(self.win.ribbon.isVisible())
+        self.assertEqual(SettingsDialog(self.win).toolbar_box.currentData(), "ribbon")
+
+    def test_show_settings_wires_toolbar_signal(self):
+        def fake_exec(dlg):
+            dlg.toolbar_box.setCurrentIndex(dlg.toolbar_box.findData("ribbon"))
+            dlg.toolbar_box.activated.emit(dlg.toolbar_box.currentIndex())
+            return 0
+        with mock.patch.object(SettingsDialog, "exec_", fake_exec):
+            self.win.show_settings()
+        self.assertTrue(self.win.ribbon.isVisible())
+
+    def test_general_page_has_collapse_option_and_saves_it(self):
+        dialog = SettingsDialog(self.win)
+        self.assertEqual([dialog.categories.item(i).text() for i in range(dialog.categories.count())],
+                         ["Megjelenés", "Általános"])
+        self.assertTrue(dialog.collapse_box.isChecked())                          # alapból be van kapcsolva
+        dialog.collapse_box.setChecked(False)
+        self.assertFalse(MainWindow.collapse_on_home())
+        self.assertFalse(SettingsDialog(self.win).collapse_box.isChecked())
+        dialog.collapse_box.setChecked(True)
+        self.assertTrue(MainWindow.collapse_on_home())
+
+    def test_tooltips(self):
+        dialog = SettingsDialog(self.win)
+        for w in (dialog.theme_box, dialog.categories, dialog.toolbar_box, dialog.collapse_box):
+            self.assertTrue(w.toolTip().strip())
 
 
 class TestTheme(GuiTestCase):

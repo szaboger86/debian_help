@@ -196,3 +196,103 @@ QToolButton:checked {
 QToolButton:disabled {
     color: #8b8f96;
 }
+
+/* ---------- Szalag mód (Office 2007-szerű) ---------- */
+#ribbonBar {
+    background-color: #26272b;
+}
+#ribbonTopRow {
+    background-color: #26272b;
+}
+#ribbonFileButton {
+    background-color: #3b6fd4;
+    color: #ffffff;
+    border: 1px solid #3b6fd4;
+    border-radius: 4px;
+    padding: 4px 18px;
+    font-weight: bold;
+    margin-bottom: 3px;
+}
+#ribbonFileButton:hover,
+#ribbonFileButton:pressed,
+#ribbonFileButton:checked {
+    background-color: #4a7de0;
+    border-color: #4a7de0;
+}
+#ribbonFileButton::menu-indicator {
+    image: none;
+}
+#ribbonBar QTabBar {
+    background: transparent;
+}
+#ribbonBar QTabBar::tab {
+    background-color: transparent;
+    color: #e3e5e8;
+    padding: 5px 16px;
+    margin-right: 2px;
+    border: 1px solid transparent;
+    border-bottom: none;
+    border-top-left-radius: 4px;
+    border-top-right-radius: 4px;
+}
+#ribbonBar QTabBar::tab:hover {
+    background-color: #3a3d43;
+}
+#ribbonBar QTabBar::tab:selected {
+    background-color: #35373c;
+    border-color: #1a1b1e;
+}
+#ribbonStack {
+    background-color: #2f3136;
+}
+#ribbonLineTop, #ribbonLineBottom {
+    color: #1a1b1e;
+    background-color: #1a1b1e;
+    max-height: 1px;
+    border: none;
+}
+#ribbonStack QToolButton {
+    min-width: 70px;
+    min-height: 54px;
+    padding: 4px 8px;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    background: transparent;
+    color: #e3e5e8;
+}
+#ribbonStack QToolButton:hover {
+    background-color: #3a3d43;
+    border-color: #1a1b1e;
+}
+#ribbonStack QToolButton:checked {
+    background-color: #3b6fd4;
+    color: #ffffff;
+}
+#ribbonStack QToolButton:disabled {
+    color: #8b8f96;
+}
+#ribbonSeparator {
+    color: #44474d;
+    background-color: #44474d;
+    max-width: 1px;
+    border: none;
+}
+
+/* ---------- Menüsor mód: klasszikus, kisebb gombos eszköztár ---------- */
+QToolBar#classicToolbar {
+    background-color: #26272b;
+    border: none;
+    border-bottom: 1px solid #1a1b1e;
+    spacing: 4px;
+    padding: 2px 6px;
+}
+QToolBar#classicToolbar QToolButton {
+    min-height: 22px;
+    padding: 2px 10px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+}
+QToolBar#classicToolbar QToolButton:hover {
+    background-color: #3a3d43;
+    border-color: #1a1b1e;
+}

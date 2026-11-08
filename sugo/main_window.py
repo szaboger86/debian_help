@@ -4,19 +4,22 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-from PyQt5.QtCore import QSettings
+from PyQt5.QtCore import QSettings, QSize, Qt, pyqtSignal
 from PyQt5.QtGui import QKeySequence
 from PyQt5.QtWidgets import (
-    QAction, QActionGroup, QApplication, QFileDialog, QHBoxLayout, QMainWindow, QMenu, QMessageBox, QWidget,
+    QAction, QActionGroup, QApplication, QFileDialog, QHBoxLayout, QMainWindow, QMenu, QMessageBox,
+    QToolBar, QVBoxLayout, QWidget,
 )
 
-from .config import APP_NAME, APP_VERSION, THEMES
+from .config import APP_NAME, APP_VERSION
 from .dialogs import HistoryDialog, TrashDialog
 from .document_view import DocumentView
 from .exporter import export_html_folder
 from .html_export import markdown_to_html
 from .importer import import_folder, load_page_html
 from .sample_help import populate_sample
+from .ribbon import RibbonBar
+from .settings_dialog import SettingsDialog
 from .store import Store, StoreError
 from .theme import apply_theme
 from .topic_tree import TopicTree
@@ -26,6 +29,8 @@ DB_FILTER = "Súgó-adatbázis (*.db);;Minden fájl (*)"
 
 
 class MainWindow(QMainWindow):
+    toolbar_mode_changed = pyqtSignal(str)
+
     def __init__(self, store: Store):
         """store: a program saját munka-adatbázisa. A .db fájlok betöltése ebbe másolja a tartalmat,
         a mentés kiírja belőle; a fájlok maguk sosem élő adatbázisok."""
@@ -35,13 +40,22 @@ class MainWindow(QMainWindow):
 
         central = QWidget(self)
         self.setCentralWidget(central)
-        layout = QHBoxLayout(central)
+        outer = QVBoxLayout(central)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+        self.ribbon = RibbonBar(self)                 # szalag mód: a menüsor helyett (alapból rejtve)
+        self.ribbon.hide()
+        outer.addWidget(self.ribbon)
+        content = QWidget(central)
+        layout = QHBoxLayout(content)
+        outer.addWidget(content, 1)
         self.topics = TopicTree(self)
         self.view = DocumentView(self)
         layout.addWidget(self.topics, 1)
         layout.addWidget(self.view, 3)
 
         self._create_menus()
+        self._create_toolbars()
 
         self.topics.topic_chosen.connect(self.open_topic)
         self.topics.changed.connect(self._on_tree_changed)
@@ -440,6 +454,9 @@ class MainWindow(QMainWindow):
             "Adatbázis ürítése… (teszteléshez)", self.clear_database,
             tip="Teszteléshez: a program tartalmát (oldalak, mappák, képek, előzmények, Kuka) végleg törli, "
                 "üres lappal indulsz tovább. A mentett .db fájlokhoz nem nyúl.")
+        self.action_settings = self._action(
+            "&Beállítások…", self.show_settings, "Ctrl+,",
+            "A program beállításai (megjelenés, téma).")
         self.action_quit = self._action("&Kilépés", self.close, QKeySequence.Quit,
                                         "Kilépés a programból (a mentetlen szerkesztésre rákérdez).")
         for item in (self.action_new_db, self.action_open_db):
@@ -452,6 +469,8 @@ class MainWindow(QMainWindow):
         file_menu.addAction(self.action_export)
         file_menu.addSeparator()
         file_menu.addAction(self.action_clear_db)
+        file_menu.addSeparator()
+        file_menu.addAction(self.action_settings)
         file_menu.addSeparator()
         file_menu.addAction(self.action_quit)
 
@@ -499,32 +518,138 @@ class MainWindow(QMainWindow):
         page_menu.addAction(self.action_replace)
         page_menu.addAction(self.action_trash)
 
+        # Kezdőoldal: csak az eszköztáron/szalagon van gomb (a menüben nem); a gyorsbillentyű akkor is
+        # működjön, ha az eszköztár rejtett (szalag mód), ezért az ablakhoz is hozzáadjuk (lásd _create_toolbars)
+        self.action_home = self._action(
+            "&Kezdőoldal", self.go_home, "Alt+Home",
+            "Vissza az Üdvözöllek! kezdőoldalra, bárhol is állsz (a témafát összecsukja, ha így van beállítva).")
+        self.action_home.setIconText("Kezdőoldal")
+
         view_menu = menubar.addMenu("&Nézet")
-        theme_menu = view_menu.addMenu("&Téma")
-        theme_menu.setToolTip("A program megjelenése: világos, sötét vagy a rendszerhez igazodó.")
-        group = QActionGroup(self)
-        group.setExclusive(True)
-        self.theme_actions = {}
-        for key, label in THEMES.items():
-            action = QAction(label, self, checkable=True)
-            tip = f"Téma: {label}"
-            action.setToolTip(tip)
-            action.setStatusTip(tip)
-            action.triggered.connect(lambda _c, k=key: self.set_theme(k))
-            group.addAction(action)
-            theme_menu.addAction(action)
-            self.theme_actions[key] = action
-        current = QSettings().value("theme", "auto")
-        self.theme_actions.get(current, self.theme_actions["auto"]).setChecked(True)
+        self.action_mode_ribbon = self._action(
+            "&Szalag mód", lambda: self.set_toolbar_mode("ribbon"),
+            tip="Modern, Office-szerű szalag a menüsor helyett (fülek és nagy gombok).")
+        self.action_mode_menubar = self._action(
+            "&Menüsor mód (klasszikus)", lambda: self.set_toolbar_mode("menubar"),
+            tip="Klasszikus menüsor, alatta kis gombos eszköztárral.")
+        self.mode_group = QActionGroup(self)
+        self.mode_group.setExclusive(True)
+        for action in (self.action_mode_ribbon, self.action_mode_menubar):
+            action.setCheckable(True)
+            self.mode_group.addAction(action)
+            view_menu.addAction(action)
 
         help_menu = menubar.addMenu("&Súgó")
-        help_menu.addAction(self._action("&Súgó", self.show_help, QKeySequence.HelpContents,
-                                         "A program súgója (később készül el)."))
+        self.action_help = self._action("&Súgó", self.show_help, QKeySequence.HelpContents,
+                                        "A program súgója (később készül el).")
+        self.action_about = self._action("&Névjegy", self.show_about, tip="Információk a programról.")
+        help_menu.addAction(self.action_help)
         help_menu.addSeparator()
-        help_menu.addAction(self._action("&Névjegy", self.show_about, tip="Információk a programról."))
+        help_menu.addAction(self.action_about)
 
-        for menu in (file_menu, page_menu, view_menu, theme_menu, help_menu):
+        for menu in (file_menu, page_menu, view_menu, help_menu):
             menu.setToolTipsVisible(True)
+
+    # ------------------------------------------------------------------
+    # Eszköztár: klasszikus (menüsor + kis gombos eszköztár) vagy szalag
+    # ------------------------------------------------------------------
+    def _create_toolbars(self) -> None:
+        # A szalag gombjainak felirata: rövid, mnemonic- és gyorsbillentyű-jelölés nélkül
+        for action, label in ((self.action_rename, "Átnevezés"), (self.action_delete, "Törlés"),
+                              (self.action_done, "Kész"), (self.action_cancel, "Elvetés"),
+                              (self.action_replace, "Tartalom cseréje"), (self.action_clear_db, "Adatbázis ürítése"),
+                              (self.action_new_db, "Új adatbázis"), (self.action_open_db, "Adatbázis betöltése"),
+                              (self.action_save_as, "Adatbázis mentése"), (self.action_import, "Importálás"),
+                              (self.action_export, "Exportálás"), (self.action_history, "Korábbi állapotok"),
+                              (self.action_mode_ribbon, "Szalag mód"), (self.action_mode_menubar, "Menüsor mód")):
+            action.setIconText(label)
+
+        # --- klasszikus eszköztár: kisebb gombok (ikonokat később QSS-sel kaphatnak)
+        self.classic_toolbar = QToolBar("Eszköztár", self)
+        self.classic_toolbar.setObjectName("classicToolbar")
+        self.classic_toolbar.setMovable(False)
+        self.classic_toolbar.setFloatable(False)
+        self.classic_toolbar.setIconSize(QSize(18, 18))
+        self.classic_toolbar.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+        self.classic_toolbar.addAction(self.action_home)
+        self.addToolBar(Qt.TopToolBarArea, self.classic_toolbar)
+
+        # --- szalag
+        r = self.ribbon
+        tab = r.add_tab("Fő")
+        r.add_action_button(tab, self.action_home)
+        r.add_separator(tab)
+        r.add_action_button(tab, self.action_new_page)
+        r.add_action_button(tab, self.action_new_folder)
+        r.add_separator(tab)
+        for a in (self.action_edit, self.action_save, self.action_done, self.action_cancel):
+            r.add_action_button(tab, a)
+        tab = r.add_tab("Oldal")
+        r.add_action_button(tab, self.action_rename)
+        r.add_action_button(tab, self.action_delete)
+        r.add_separator(tab)
+        r.add_action_button(tab, self.action_history)
+        r.add_action_button(tab, self.action_replace)
+        r.add_separator(tab)
+        r.add_action_button(tab, self.action_trash)
+        tab = r.add_tab("Adatbázis")
+        for a in (self.action_new_db, self.action_open_db, self.action_save_as):
+            r.add_action_button(tab, a)
+        r.add_separator(tab)
+        r.add_action_button(tab, self.action_import)
+        r.add_action_button(tab, self.action_export)
+        r.add_separator(tab)
+        r.add_action_button(tab, self.action_clear_db)
+        tab = r.add_tab("Nézet")
+        r.add_action_button(tab, self.action_mode_ribbon)
+        r.add_action_button(tab, self.action_mode_menubar)
+        tab = r.add_tab("Súgó")
+        r.add_action_button(tab, self.action_help)
+        r.add_action_button(tab, self.action_about)
+
+        file_menu = QMenu(self)                           # a szalag Fájl gombjának lenyíló menüje
+        file_menu.setToolTipsVisible(True)
+        for a in (self.action_new_db, self.action_open_db):
+            file_menu.addAction(a)
+        file_menu.addMenu(self.recent_menu)
+        file_menu.addAction(self.action_save_as)
+        file_menu.addSeparator()
+        file_menu.addAction(self.action_settings)
+        file_menu.addSeparator()
+        file_menu.addAction(self.action_quit)
+        r.file_btn.setMenu(file_menu)
+        self.ribbon_file_menu = file_menu
+
+        # Minden művelet az ablakhoz is tartozik: a gyorsbillentyűk akkor is működnek, ha a menüsor
+        # (szalag módban) vagy az eszköztár rejtett
+        for action in self.findChildren(QAction):
+            if action.parent() is self:                   # a szabványos billentyűk (pl. Kilépés) is idetartoznak
+                self.addAction(action)
+
+        self.load_toolbar_mode()
+
+    @staticmethod
+    def saved_toolbar_mode() -> str:
+        mode = str(QSettings().value("ui/toolbar_mode", "menubar"))
+        return mode if mode in ("menubar", "ribbon") else "menubar"
+
+    def load_toolbar_mode(self) -> None:
+        self.set_toolbar_mode(self.saved_toolbar_mode(), save=False)
+
+    def set_toolbar_mode(self, mode: str, save: bool = True) -> None:
+        """"menubar": menüsor + kis gombos eszköztár; "ribbon": szalag a menüsor helyett.
+        A választást a program megjegyzi, és mindig azzal indul."""
+        if mode not in ("menubar", "ribbon"):
+            mode = "menubar"
+        if save:
+            QSettings().setValue("ui/toolbar_mode", mode)
+        is_ribbon = mode == "ribbon"
+        self.menuBar().setVisible(not is_ribbon)
+        self.classic_toolbar.setVisible(not is_ribbon)
+        self.ribbon.setVisible(is_ribbon)
+        self.action_mode_ribbon.setChecked(is_ribbon)
+        self.action_mode_menubar.setChecked(not is_ribbon)
+        self.toolbar_mode_changed.emit(mode)
 
     def _rebuild_recent_menu(self) -> None:
         self.recent_menu.clear()
@@ -562,8 +687,38 @@ class MainWindow(QMainWindow):
         self.action_cancel.setEnabled(v.edit_mode)
         self.action_history.setEnabled(page_open and not v.edit_mode)
         self.action_replace.setEnabled(page_open and not v.edit_mode)
+        self.action_home.setEnabled(has_store and self.topics.home_page_id() is not None)
 
     # ------------------------------------------------------------------
+    def go_home(self) -> bool:
+        """Kezdőoldal: mindig az Üdvözöllek! oldalra (a gyökér első oldalára) visz, bárhol is állunk,
+        és (beállítástól függően) összecsukja a témafát. Szerkesztés közben rákérdez a mentetlenre."""
+        home = self.topics.home_page_id()
+        if home is None:
+            self.statusBar().showMessage("Még nincs oldal, amire a Kezdőoldal visszavihetne.", 6000)
+            return False
+        if not self.view.confirm_leave_edit():
+            return False
+        self.view.set_edit_mode(False)
+        self.topics.search_bar.clear()                    # a szűrő ne rejtse el a kezdőoldalt
+        if self.collapse_on_home():
+            self.topics.collapse_all()
+        self.topics.select_node(home)                     # kinyitja a kijelölt oldal szüleit, ha van
+        self.view.load_node(home)
+        return True
+
+    @staticmethod
+    def collapse_on_home() -> bool:
+        """Összecsukja-e a Kezdőoldal a témafát? (Beállítások → Általános; alapból igen)"""
+        value = QSettings().value("ui/collapse_tree_on_home", True)
+        return value not in (False, "false", "0", 0)
+
+    def show_settings(self) -> None:
+        dialog = SettingsDialog(self)
+        dialog.theme_changed.connect(self.set_theme)
+        dialog.toolbar_mode_changed.connect(self.set_toolbar_mode)
+        dialog.exec_()
+
     def set_theme(self, key: str) -> None:
         QSettings().setValue("theme", key)
         apply_theme(QApplication.instance(), key)

@@ -78,15 +78,33 @@ class TopicTree(QWidget):
         self.search_bar.blockSignals(True)
         self.search_bar.clear()
         self.search_bar.blockSignals(False)
-        self.reload()
+        self.reload(fresh=True)
 
-    def reload(self, select_id: int | None = None) -> None:
-        """A fa újraépítése az adatbázisból (a szűrő megmarad)."""
+    def _folder_states(self) -> tuple[set[int], set[int]]:
+        """(kibontott mappák, az összes mappa) azonosítói a jelenlegi fában."""
+        expanded, known = set(), set()
+        for item in self._iter_items():
+            if item.data(0, KIND_ROLE) == "folder":
+                known.add(item.data(0, ID_ROLE))
+                if item.isExpanded():
+                    expanded.add(item.data(0, ID_ROLE))
+        return expanded, known
+
+    def reload(self, select_id: int | None = None, fresh: bool = False) -> None:
+        """A fa újraépítése az adatbázisból (a szűrő megmarad). A mappák ki-/becsukott állapotát
+        megőrzi (az új mappák kibontva jönnek); fresh=True: minden mappa kibontva (új tartalom)."""
+        expanded, known = (set(), set()) if fresh else self._folder_states()
         self.tree.blockSignals(True)
         self.tree.clear()
         if self.store is not None:
             self._build(self.tree.invisibleRootItem(), None)
-        self.tree.expandAll()
+        if fresh or not known:
+            self.tree.expandAll()
+        else:
+            for item in self._iter_items():
+                if item.data(0, KIND_ROLE) == "folder":
+                    node_id = item.data(0, ID_ROLE)
+                    item.setExpanded(node_id in expanded or node_id not in known)
         self.tree.blockSignals(False)
         if select_id is not None:
             self.select_node(select_id)
@@ -129,6 +147,10 @@ class TopicTree(QWidget):
     def select_node(self, node_id: int | None) -> None:
         item = self.item_for(node_id) if node_id is not None else None
         if item is not None:
+            parent = item.parent()
+            while parent is not None:                   # a kijelölt elem mindig látható legyen
+                parent.setExpanded(True)
+                parent = parent.parent()
             self.tree.setCurrentItem(item)
         else:
             self.tree.setCurrentItem(None)
@@ -136,6 +158,19 @@ class TopicTree(QWidget):
     def selected_id(self) -> int | None:
         item = self.tree.currentItem()
         return item.data(0, ID_ROLE) if item is not None else None
+
+    def home_page_id(self) -> int | None:
+        """A Kezdőoldal: a gyökér első oldala (pl. az Üdvözöllek!), ennek hiányában a fa első oldala."""
+        if self.store is None:
+            return None
+        for node in self.store.children(None):
+            if not node.is_folder:
+                return node.id
+        return self.first_page_id()
+
+    def collapse_all(self) -> None:
+        """Minden mappa összecsukása (csak a fő kategóriák sora látszik)."""
+        self.tree.collapseAll()
 
     def first_page_id(self) -> int | None:
         if self.store is None:
