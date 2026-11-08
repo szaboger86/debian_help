@@ -1,0 +1,17 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# Virtuális környezet
+.venv/
+venv/
+
+# Generált, gépfüggő (abszolút útvonalak) - az install-venv.sh készíti
+debian-sugo.desktop
+
+# Logok
+*.log
+
+# VSCode: csak a settings.json verziózva (helyi-only jelzés), minden más nem
+.vscode/*
+!.vscode/settings.json

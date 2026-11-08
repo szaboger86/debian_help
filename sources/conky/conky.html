@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conky Konfigurációk</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f3f4f6;
+            color: #374151;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 30px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            color: #1d4ed8;
+            text-align: center;
+            font-size: 2em;
+            margin-bottom: 20px;
+        }
+        .config-block {
+            border: 1px solid #576375;
+            background-color: #feffff;
+            border-radius: 6px;
+            padding: 20px;
+            margin-bottom: 25px;
+            box-shadow: 0 1px 3px 0 rgba(121, 30, 30, 0.1);
+        }
+        .config-block h2 {
+            color: #374151;
+            font-size: 1.4em;
+            margin-top: 0;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #4868aa;
+            padding-bottom: 10px;
+        }
+        pre {
+            background-color: #e9e9e9;
+            color: #01070f;
+            padding: 10px;
+            border-radius: 10px;
+            font-family: 'Courier New', Courier, monospace;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Conky Konfigurációk</h1>
+        
+        <div class="config-block">
+            <h2>Rendszerinformációk</h2>
+            <pre>
+Conky - a lightweight system monitor
+conky.config = {
+    alignment = 'top_right',
+    gap_x = 10,
+    gap_y = 10,
+    background = false,
+    update_interval = 1.0,
+    double_buffer = true,
+    text_buffer_size = 2048,
+    use_xft = true,
+    font = 'Arial:size=10',
+};
+
+conky.text = [[
+${color grey}Rendszer: ${color red}${nodename}${color}
+${color grey}Kernel: ${color green}${kernel}${color}
+${color grey}Feltöltési idő: ${color green}${uptime}${color}
+
+${color grey}CPU: ${color red}${cpu}% ${alignr}${cpubar 6,60}
+${color grey}RAM: ${color red}$memperc% ${alignr}${membar 6,60}
+
+${color grey}Processzorok:
+${color red}${top name 1}${alignr}${top pid 1}
+${top name 2}${alignr}${top pid 2}
+${top name 3}${alignr}${top pid 3}
+]];
+            </pre>
+        </div>
+
+        <div class="config-block" style="background-color: #f0f4f7;">
+            <h2>Digitális Óra és Naptár</h2>
+            <pre>
+# Minimalista óra és dátum
+conky.config = {
+    alignment = 'top_left',
+    gap_x = 20,
+    gap_y = 20,
+    background = false,
+    update_interval = 1.0,
+    use_xft = true,
+    font = 'Sans-Serif:size=14:bold',
+    draw_shades = false,
+    draw_outline = false,
+    draw_borders = false,
+};
+
+conky.text = [[
+${color #1d4ed8}${font Sans-Serif:size=40:bold}${time %H:%M}${font}${color}
+${color #6b7280}${font Sans-Serif:size=12}${time %A, %Y. %B %d.}${font}${color}
+]];
+            </pre>
+        </div>
+
+        <div class="config-block">
+            <h2>Hálózati Statisztika</h2>
+            <pre>
+# Hálózati sebességfigyelő
+conky.config = {
+    alignment = 'bottom_right',
+    gap_x = 10,
+    gap_y = 10,
+    background = false,
+    update_interval = 2.0,
+    double_buffer = true,
+    draw_shades = false,
+    draw_outline = false,
+    draw_borders = false,
+};
+
+conky.text = [[
+${color grey}Hálózat (${addr eth0}):
+${color red}Feltöltés: ${color green}${upspeed eth0}/s
+${color red}Letöltés: ${color green}${downspeed eth0}/s
+${color grey}Összes feltöltés: ${color green}${totalup eth0}
+${color grey}Összes letöltés: ${color green}${totaldown eth0}
+]];
+            </pre>
+        </div>
+    </div>
+
+</body>
+</html>

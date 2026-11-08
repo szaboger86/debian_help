@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<!-- A teljes dokumentum egy HTML oldal, amit a böngésző értelmez. -->
+<html>
+    <head>
+        <meta charset="UTF-8">
+        <title>A Python beállításai .py fájl futtatásához, könnyű szerkesztéséhez</title>
+        <style>
+            /* Az 'body' tagre vonatkozó stílusok. Ezek érvényesek az egész dokumentumra. */
+            body {
+                font-family: sans-serif;
+                font-size: 15px;
+                font-weight: normal; /* A szöveg vastagsága*/
+                line-height: 1.5; /* A bekezdések közötti térköz beállítása */
+                margin-left: 20px; /* Alapértelmezett baloldali margó */
+            }
+
+            /* A h1 tagre vonatkozó stílusok. Ezek felülírják a body-ra vonatkozó beállításokat. */
+            h1 {
+                font-size: 30px;
+                text-align: center;
+                margin-bottom: 20px;
+            }
+            
+            h2 {
+                font-size: 15px;
+                font-weight: bold;
+                margin-top: 40px;
+            }
+
+            /* A h3 tagre vonatkozó stílusok. */
+            h3 {
+                font-size: 14px;
+                font-weight: normal;
+                margin-top: 10px;
+            }
+
+            /* A h4 tagre vonatkozó stílusok. */
+            h4 {
+                font-size: 18px;
+                margin-top: 100px;
+            }
+
+            /* A lista elemek közötti térköz beállítása */
+            li {
+                margin-bottom: 10px;
+            }
+
+        </style>
+    </head>
+    <body>
+        <h1>A Python beállításai .py fájl futtatásához, könnyű szerkesztéséhez</h1>
+        <img src="/home/szaboger/debian_help/sources/python/logo1.png" align="center" width=10px height=10px>
+        <p>Ahoz hogy futtass egy python programot, a következőt kell telepítened:</p>
+
+
+        <!-- Csomagok telepítése-->
+        <h2>- Telepítsd a python3-pip csomagot:</h2>
+        <ul>
+            <li><b>sudo apt install python3-pip</b></li>
+        </ul>
+
+        <!-- Virtuális környezet (env) létrehozása -->
+        <h3>- Hozd létre a virtuális környezetet (érdemes minden programnak saját környezet)</h3>
+        <ul>
+            <li><b>python3 -m venv (program-neve)_env</b></li>
+        </ul>
+        <p style="margin-left: 80px;">(A _env -elhagyható)</p>
+
+        <!-- A környezet ktiválása-->
+        <h2>- Aktiváld a környezetet:</h2>
+        <ul>
+            <li><b>source debian-sugo_env/bin/activate</b></li>
+        </ul>
+
+        <!-- Szükséges csomagok telepítése a környezeten belül -->
+        <h3>- Telepítsd a PyQt5 csomagot (vagy a KDE Qt verziójának megfelelőt)</h3>
+        <ul>
+            <li><b>pip install PyQt5 odfpy</b></li>
+        </ul>
+
+        <!-- Python fájlok szerkesztése-->
+        <p style="margin-top: 80px;">Szerkesztéséhez használhatsz bármilyen szövegszerkesztőt, de ajánlott a <b>Kate</b><br> vagy a <b>Microsoft Visual Studio Code</b></p>
+
+        <!-- A VSCode telepítése-->
+        <h2>A Visual Studio telepítése:</h2>
+        <ul>
+            <li><b>Áruház, csomagkezelő (GUI)</b></li>
+            <li><b>Parancssor</b></li>
+        </ul>
+        <p>Parancssor esetén: <b>sudo snap install --classic code # or code-insiders</b></p>
+        <!-- VS Code beállításai-->
+        <h4 style="margin-top: 40px;">- A VS Code beállításai</h4>
+        <p>Miután telepítetted a programot, érdemes beállítanod a következőket:</p>
+
+        <!--Ajánlott bővítmények-->
+        <h4>Ajánlott bővítmények</h4>
+        <p>A VS Code ereje a bővíthetőségében rejlik. Telepítsd a következőket a hatékony fejlesztéshez:</p>
+        <ul>
+            <li><b>Python (Microsoft):</b> A hivatalos bővítmény a kód-kiegészítéshez, hibakereséshez és formázáshoz.</li>
+            <li><b>Pylance:</b> Gyorsabb kód-elemzést és kiegészítést biztosít.</li>
+            <li><b>Black Formatter:</b> Automatikusan formázza a kódodat.</li>
+        </ul>
+        
+        <!-- Értelmező kiválasztása-->
+        <h4>Az értelmező kiválasztása</h4>
+        <p>A VS Code-ban a <code>Ctrl+Shift+P</code> paranccsal nyisd meg a parancspalettát, majd írd be a <code>Python: Select Interpreter</code> parancsot. Válaszd ki a virtuális környezetedet (pl. <code>debian-sugo_env</code>).</p>
+        
+        <!-- Python fájlok futtatása-->
+        <h4>A Python fájlok futtatása</h4>
+        <p>A program futtatásához nyiss meg egy terminált a VS Code-ban, és add ki a következő parancsot:</p>
+        <p><code>python3 (fajl-neve).py</code></p>
+    </body>
+</html>

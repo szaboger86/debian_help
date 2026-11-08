@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTML Alapok</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f3f4f6;
+            color: #374151;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        h1 {
+            color: #1d4ed8;
+            text-align: center;
+            font-size: 2em;
+            margin-bottom: 20px;
+        }
+        .code-container {
+            background-color: #e5e7eb; /* Világosszürke háttérszín a szem kímélésére */
+            color: #1f2937; /* Sötétebb szövegszín a jobb kontrasztért */
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            overflow-x: auto;
+            text-align: left;
+        }
+        .code-container h3 {
+            text-align: left;
+        }
+        pre {
+            margin: 0;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-family: monospace;
+            background-color: transparent; /* Átlátszó háttér, így a szülő doboz színe látszik */
+            color: #1f2937;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>HTML Alapok</h1>
+    </header>
+    <main>
+        <h2>Ezen az oldalon megismerheted a HTML alapvető építőköveit.</h2>
+
+        <div class="code-container">
+            <h3>HTML nyelvről</h3>
+            <p>A HTML (HyperText Markup Language) egy jelölőnyelv, amivel a weboldalak szerkezetét hozhatjuk létre. Nem programozási nyelv, hanem "összefűzi" a tartalmakat (szöveg, kép, videó) tag-ek (címkék) segítségével.</p>
+        </div>
+
+        <div class="code-container">
+            <h3><code>&lt;body&gt;</code></h3>
+            <p>A <code>&lt;body&gt;</code> tag tartalmazza a weboldal összes látható tartalmát, beleértve a szöveget, képeket, és a többi elemet. Minden, amit a felhasználó látni fog, ezen a tagon belül kell lennie.</p>
+            <pre><code>&lt;html&gt;
+  &lt;head&gt;
+    &lt;title&gt;Az én oldalam&lt;/title&gt;
+  &lt;/head&gt;
+  &lt;body&gt;
+    &lt;h1&gt;Szia, világ!&lt;/h1&gt;
+    &lt;p&gt;Ez az én első oldalam.&lt;/p&gt;
+  &lt;/body&gt;
+&lt;/html&gt;</code></pre>
+        </div>
+
+        <div class="code-container">
+            <h3><code>&lt;p&gt;</code></h3>
+            <p>A <code>&lt;p&gt;</code> tag egy bekezdést jelöl a HTML-ben. A böngészők automatikusan helyet hagynak előtte és utána, ami megkönnyíti az olvashatóságot. A kódunkban ez a tag írja ki a magyarázatokat.</p>
+            <pre><code>&lt;p&gt;Ez az első bekezdés.&lt;/p&gt;
+&lt;p&gt;Ez a második bekezdés.&lt;/p&gt;</code></pre>
+        </div>
+
+        <div class="code-container">
+            <h3><code>class</code> attribútum</h3>
+            <p>A <code>class</code> attribútummal adhatsz egyedi nevet a HTML elemeidnek, amiket később a CSS-ben (a stílusnyelvben) tudsz megcélozni a formázásához. A programunkban a <code>code-container</code> osztályt használtuk a sötét dobozok létrehozásához.</p>
+            <pre><code>&lt;div class="code-container"&gt;
+    &lt;h3&gt;Példa&lt;/h3&gt;
+    &lt;p&gt;Ez a doboz a CSS stílusát használja.&lt;/p&gt;
+&lt;/div&gt;</code></pre>
+        </div>
+
+    </main>
+</body>
+</html>

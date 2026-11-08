@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="UTF-8">
+        <title>KDE Menü Beállításai</title>
+    </head>
+    <body>
+        <h1>KDE Menü beállításai</h1>
+        <p></p>
+        <h3>Menübejegyzés létrehozása</h3>
+        <ul>
+            <li>KDE Menüszerkesztővel</li>
+            <li>.desktop fájl létrehozásával</li>
+        </ul>
+        <h4>2. módszer:</h4>
+        <p>Készítsd el az alkalmazáshoz a .desktop bejegyzést (akár az asztalon is......) :</p>
+        <p>Tartalma legyen a következő:</p>
+        <p>(A következő elemeket a KDE automatikusan hozzáadja, nem kell neked beleírni:)</p>
+        <p></p>
+        <ul>    
+            <p><b>X-KDE-SubstituteUID=false</b><br>
+            <b>X-KDE-Username=</b></p>
+        </ul>
+        <ul>
+            <li>[Desktop Entry]</li>
+            <li>Comment[hu_HU]=</li>
+            <li>Comment=</li>
+            <li>Exec=/home/szaboger/szoftverforrások-python/software-sources.py</li>
+            <li>GenericName[hu_HU]=</li>
+            <li>GenericName=</li>
+            <li>Icon=yast-software-group</li>
+            <li>MimeType=</li>
+            <li>[hu_HU]=Szoftverforrások megjelenítése</li>
+            <li>Name=Szoftverforrások megjelenítése</li>
+            <li>Path=</li>
+            <li>StartupNotify=true</li>
+            <li>Terminal=false</li>
+            <li>TerminalOptions=</li>
+            <li>=Application</li>
+            <li>X-KDE-SubstituteUID=false</li>
+            <li>X-KDE-Username=</li>
+            <li>Categories=System;</li>
+        </ul>
+    <p>
+        Az<b>Exec=</b>,<b>Name=</b>,<b>Comment=</b>, értelmszerűen kitöltendő
+        A<b>Categories=</b>sor fogja meghatározni melyik kategóriába fog megjelenni.
+    </p>
+    
+    </body>
+</html>

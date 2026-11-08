@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Debian Súgó telepítő
+Comment=Virtuális környezet létrehozása és a Debian Súgó telepítése
+Exec=bash -c "\\"\\$(dirname \\"\\$1\\")/install-venv.sh\\" --pause" _ %k
+Icon=system-software-install
+Terminal=true
+Categories=Utility;

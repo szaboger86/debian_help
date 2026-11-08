@@ -1,0 +1,1 @@
+Audió beállítások (PulseAudio, PipeWire) - Mikor melyiket használjuk

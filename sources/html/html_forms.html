@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTML Űrlapok</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f3f4f6;
+            color: #374151;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        h1 {
+            color: #1d4ed8;
+            text-align: center;
+            font-size: 2.5em;
+            margin-bottom: 20px;
+        }
+        h2 {
+            color: #1d4ed8;
+            font-size: 1.8em;
+            margin-top: 30px;
+            border-bottom: 2px solid #d1d5db;
+            padding-bottom: 5px;
+        }
+        .code-container {
+            background-color: #e5e7eb;
+            color: #1f2937;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            overflow-x: auto;
+            text-align: left;
+        }
+        pre {
+            margin: 0;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-family: monospace;
+            background-color: transparent;
+            color: #1f2937;
+        }
+        .form-example {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-top: 20px;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .form-example label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        .form-example input[type="text"],
+        .form-example input[type="password"] {
+            width: 95%;
+            padding: 8px;
+            margin-bottom: 15px;
+            border: 1px solid #d1d5db;
+            border-radius: 4px;
+        }
+        .form-example button {
+            background-color: #1d4ed8;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            width: 100%;
+            font-size: 1em;
+        }
+        .form-example button:hover {
+            background-color: #2563eb;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>HTML Űrlapok</h1>
+    </header>
+
+    <main>
+        <h2>Alapvető űrlap elemek</h2>
+
+        <div class="code-container">
+            <h3>Az <code>&lt;form&gt;</code>, <code>&lt;input&gt;</code> és <code>&lt;label&gt;</code> tag-ek</h3>
+            <p>A webes űrlapok adatgyűjtésre szolgálnak. A <code>&lt;form&gt;</code> tag egy konténer az űrlap elemei számára. Az <code>&lt;input&gt;</code> tag a beviteli mező, a <code>&lt;label&gt;</code> pedig a hozzátartozó címke.</p>
+            <pre><code>&lt;form&gt;
+  &lt;label for="username"&gt;Felhasználónév:&lt;/label&gt;
+  &lt;input type="text" id="username" name="username"&gt;
+  
+  &lt;label for="password"&gt;Jelszó:&lt;/label&gt;
+  &lt;input type="password" id="password" name="password"&gt;
+  
+  &lt;button type="submit"&gt;Küldés&lt;/button&gt;
+&lt;/form&gt;</code></pre>
+        </div>
+
+        <div class="code-container">
+            <h3>Az <code>type</code> attribútum</h3>
+            <p>Az <code>&lt;input&gt;</code> tag sokoldalúsága a <code>type</code> attribútumából fakad. Ez határozza meg, hogy a beviteli mező hogyan viselkedjen (pl. szöveges mező, jelszómező, gomb).</p>
+            <pre><code>&lt;!-- Szöveges beviteli mező --&gt;
+&lt;input type="text"&gt;
+
+&lt;!-- Jelszó mező (a karakterek elrejtve jelennek meg) --&gt;
+&lt;input type="password"&gt;
+
+&lt;!-- Gomb --&gt;
+&lt;input type="submit"&gt;</code></pre>
+        </div>
+        
+        <div class="form-example">
+            <h2>Példa: Belépő űrlap</h2>
+            <form>
+              <label for="user-name">Felhasználónév:</label>
+              <input type="text" id="user-name" name="user-name">
+              
+              <label for="pass-word">Jelszó:</label>
+              <input type="password" id="pass-word" name="pass-word">
+              
+              <button type="submit">Belépés</button>
+            </form>
+        </div>
+
+    </main>
+</body>
+</html>

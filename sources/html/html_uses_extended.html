@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bővebb HTML Alapok</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f3f4f6;
+            color: #374151;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        h1 {
+            color: #1d4ed8;
+            text-align: center;
+            font-size: 2.5em;
+            margin-bottom: 20px;
+        }
+        h2 {
+            color: #1d4ed8;
+            font-size: 1.8em;
+            margin-top: 30px;
+            border-bottom: 2px solid #d1d5db;
+            padding-bottom: 5px;
+        }
+        .code-container {
+            background-color: #e5e7eb;
+            color: #1f2937;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            overflow-x: auto;
+            text-align: left;
+        }
+        pre {
+            margin: 0;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-family: monospace;
+            background-color: transparent;
+            color: #1f2937;
+        }
+        /* Stílusok a tartalomhoz */
+        .content-section {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-top: 20px;
+        }
+        a {
+            color: #1d4ed8;
+            text-decoration: underline;
+        }
+        img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+            display: block;
+            margin: 15px auto;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Bővebb HTML Alapok</h1>
+    </header>
+
+    <main>
+        <p>A weboldalak nem csupán szövegből állnak. Ez a példa megmutatja, hogyan adhatsz hozzá listákat, linkeket és képeket a tartalmadhoz.</p>
+
+        <div class="code-container">
+            <h2>Listák (`&lt;ul&gt;` és `&lt;ol&gt;`)</h2>
+            <p>A listák segítik a tartalmak rendszerezését. Az <code>&lt;ul&gt;</code> (unordered list) egy számozatlan, a <code>&lt;ol&gt;</code> (ordered list) pedig egy számozott listát hoz létre.</p>
+            <pre><code>&lt;!-- Számozatlan lista --&gt;
+&lt;ul&gt;
+  &lt;li&gt; HTML &lt;/li&gt;
+  &lt;li&gt; CSS &lt;/li&gt;
+  &lt;li&gt; JavaScript &lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;!-- Számozott lista --&gt;
+&lt;ol&gt;
+  &lt;li&gt; Tervezés &lt;/li&gt;
+  &lt;li&gt; Kódolás &lt;/li&gt;
+  &lt;li&gt; Tesztelés &lt;/li&gt;
+&lt;/ol&gt;</code></pre>
+        </div>
+        
+        <div class="code-container">
+            <h2>Linkek (`&lt;a&gt;`)</h2>
+            <p>Az <code>&lt;a&gt;</code> tag segítségével tudunk hivatkozásokat létrehozni más weboldalakra. A <code>href</code> (hypertext reference) attribútum adja meg a céloldal címét.</p>
+            <pre><code>&lt;a href="https://www.google.com"&gt; Ugrás a Google-re &lt;/a&gt;</code></pre>
+        </div>
+
+        <div class="code-container">
+            <h2>Képek (`&lt;img&gt;`)</h2>
+            <p>A <code>&lt;img&gt;</code> tag képeket szúr be az oldalra. Az <code>src</code> (source) attribútum a kép elérési útvonalát adja meg, az <code>alt</code> (alternative text) pedig egy szöveges leírást, ami akkor jelenik meg, ha a kép nem töltődik be, vagy képernyőolvasó programok használják.</p>
+            <pre><code>&lt;img src="https://placehold.co/400x200/cccccc/333333?text=Kép+helye" alt="Helykitöltő kép"&gt;</code></pre>
+        </div>
+
+        <div class="content-section">
+            <h2>Nézd meg a gyakorlatban!</h2>
+            <p>Itt a felsorolt elemeket láthatod működés közben, a magyarázatok nélkül:</p>
+            <h3>Kedvenc nyelveim</h3>
+            <ul>
+                <li>HTML</li>
+                <li>CSS</li>
+                <li>JavaScript</li>
+            </ul>
+
+            <a href="https://www.google.com" target="_blank">Kattints ide, hogy eljuss a Google-re!</a>
+
+            <img src="https://placehold.co/400x200/cccccc/333333?text=Példa+kép" alt="Helykitöltő kép">
+
+        </div>
+
+    </main>
+</body>
+</html>

@@ -1,0 +1,171 @@
+/* Debian Súgó - sötét téma (Fusion alapstílusra) */
+
+QWidget {
+    font-size: 10pt;
+}
+
+QMainWindow, QDialog, QMessageBox {
+    background-color: #2b2d31;
+}
+
+/* Menüsor */
+QMenuBar {
+    background-color: #232428;
+    color: #e3e5e8;
+    border-bottom: 1px solid #1a1b1e;
+    padding: 2px;
+}
+QMenuBar::item {
+    background: transparent;
+    padding: 5px 10px;
+    border-radius: 4px;
+}
+QMenuBar::item:selected, QMenuBar::item:pressed {
+    background-color: #3a3d43;
+}
+QMenu {
+    background-color: #2b2d31;
+    color: #e3e5e8;
+    border: 1px solid #1a1b1e;
+    padding: 4px;
+}
+QMenu::item {
+    padding: 6px 28px 6px 24px;
+    border-radius: 4px;
+}
+QMenu::item:selected {
+    background-color: #3b6fd4;
+    color: #ffffff;
+}
+QMenu::item:disabled {
+    color: #6b6f76;
+}
+QMenu::separator {
+    height: 1px;
+    background: #3a3d43;
+    margin: 4px 8px;
+}
+
+/* Beviteli mezők */
+QLineEdit, QTextEdit, QPlainTextEdit {
+    background-color: #1e1f22;
+    color: #e3e5e8;
+    border: 1px solid #3a3d43;
+    border-radius: 6px;
+    padding: 6px 8px;
+    selection-background-color: #3b6fd4;
+    selection-color: #ffffff;
+}
+QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus {
+    border: 1px solid #5b8def;
+}
+
+/* Tartalom és témafa */
+QTextBrowser {
+    background-color: #1e1f22;
+    color: #e3e5e8;
+    border: 1px solid #3a3d43;
+    border-radius: 6px;
+    padding: 10px;
+    selection-background-color: #3b6fd4;
+    selection-color: #ffffff;
+}
+QTreeWidget, QTreeView, QListView {
+    background-color: #1e1f22;
+    color: #e3e5e8;
+    border: 1px solid #3a3d43;
+    border-radius: 6px;
+    padding: 4px;
+    outline: 0;
+}
+QTreeView::item {
+    padding: 4px 2px;
+    border-radius: 4px;
+}
+QTreeView::item:hover {
+    background-color: #2f3238;
+}
+QTreeView::item:selected {
+    background-color: #3b6fd4;
+    color: #ffffff;
+}
+QHeaderView::section {
+    background-color: #2b2d31;
+    color: #b5bac1;
+    border: none;
+    border-bottom: 1px solid #3a3d43;
+    padding: 5px 8px;
+    font-weight: bold;
+}
+
+/* Gombok */
+QPushButton {
+    background-color: #35373c;
+    color: #e3e5e8;
+    border: 1px solid #44474d;
+    border-radius: 6px;
+    padding: 7px 16px;
+}
+QPushButton:hover {
+    background-color: #3f4248;
+    border-color: #5b8def;
+}
+QPushButton:pressed {
+    background-color: #2f3136;
+}
+QPushButton:disabled {
+    background-color: #2b2d31;
+    color: #6b6f76;
+    border-color: #35373c;
+}
+QPushButton:default, QPushButton:focus {
+    border-color: #5b8def;
+}
+
+/* Görgetősávok */
+QScrollBar:vertical {
+    background: transparent;
+    width: 12px;
+    margin: 0;
+}
+QScrollBar::handle:vertical {
+    background: #4a4d54;
+    min-height: 30px;
+    border-radius: 5px;
+    margin: 2px;
+}
+QScrollBar::handle:vertical:hover {
+    background: #5d6068;
+}
+QScrollBar:horizontal {
+    background: transparent;
+    height: 12px;
+    margin: 0;
+}
+QScrollBar::handle:horizontal {
+    background: #4a4d54;
+    min-width: 30px;
+    border-radius: 5px;
+    margin: 2px;
+}
+QScrollBar::handle:horizontal:hover {
+    background: #5d6068;
+}
+QScrollBar::add-line, QScrollBar::sub-line {
+    width: 0;
+    height: 0;
+}
+QScrollBar::add-page, QScrollBar::sub-page {
+    background: transparent;
+}
+
+QToolTip {
+    background-color: #1e1f22;
+    color: #e3e5e8;
+    border: 1px solid #3a3d43;
+    padding: 4px 6px;
+}
+
+QSplitter::handle {
+    background-color: #2b2d31;
+}

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<!-- HTML Tudástár a Debian-súgó programhoz -->
+<!-- Készült: - 2025 -->
+<html>
+    <head>
+        <meta charset="UTF-8">
+        <title>HTML Tudástár</title>
+        <style>
+            body {
+                font-family: sans-serif;
+                font-size: 15px;
+            }
+            h1, h2, h3 {
+                font-weight: bold;
+                margin-top: 20px;
+            }
+            pre {
+                background-color: #f4f4f4;
+                border: 1px solid #ddd;
+                padding: 10px;
+                border-radius: 5px;
+                overflow-x: auto;
+            }
+        </style>
+    </head>
+    <body>
+        <h1>HTML Tudástár</h1>
+        <p>Ebben a dokumentumban a legfontosabb HTML tag-eket és a használatukat gyűjtöttük össze.</p>
+
+        <h2>Címsorok</h2>
+        <p>A címsorok a dokumentum szerkezetét határozzák meg. H1 a legfontosabb, H6 a legkevésbé fontos.</p>
+        <pre><code>&lt;h1&gt;Címsor 1&lt;/h1&gt;
+&lt;h2&gt;Címsor 2&lt;/h2&gt;
+&lt;h3&gt;Címsor 3&lt;/h3&gt;</code></pre>
+
+        <h2>Félkövér és dőlt szöveg</h2>
+        <p>A szöveg kiemelésére szolgáló tag-ek. A <b> tag félkövér, az <i> tag dőlt betűtípust hoz létre.</p>
+        <pre><code>&lt;p&gt;Ez egy &lt;b&gt;félkövér&lt;/b&gt; szöveg.&lt;/p&gt;
+&lt;p&gt;Ez egy &lt;i&gt;dőlt&lt;/i&gt; szöveg.&lt;/p&gt;</code></pre>
+
+        <h2>Listák</h2>
+        <p>A rendezetlen (ul) és a rendezett (ol) listák a szöveg strukturált formázását teszik lehetővé.</p>
+        <pre><code>&lt;ul&gt;
+  &lt;li&gt;Felsorolás 1&lt;/li&gt;
+  &lt;li&gt;Felsorolás 2&lt;/li&gt;
+&lt;/ul&gt;</code></pre>
+
+        <h2>Sorköz és bekezdés</h2>
+        <p>A p tag egy bekezdést, a br tag pedig egy sortörést hoz létre.</p>
+        <pre><code>&lt;p&gt;Ez egy bekezdés.&lt;/p&gt;
+&lt;br&gt;
+&lt;p&gt;Ez egy másik bekezdés.&lt;/p&gt;</code></pre>
+
+    </body>
+</html>
