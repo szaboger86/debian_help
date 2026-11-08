@@ -27,3 +27,6 @@ backup/
 
 # Csomagoláskor generált build-bélyeg (a .deb build szkript írja)
 sugo/_build_stamp.py
+
+# .deb build kimenet
+build/
