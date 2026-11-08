@@ -1077,6 +1077,26 @@ class TestLoggingIntegration(GuiTestCase):
         self.assertTrue(dialog.log_path_label.toolTip().strip())
 
 
+class TestAboutDialog(GuiTestCase):
+    def test_about_shows_version_from_version_info(self):
+        import version_info
+        with mock.patch.object(QMessageBox, "about") as about:
+            self.win.show_about()
+        about.assert_called_once()
+        title, text = about.call_args[0][1], about.call_args[0][2]
+        self.assertIn("Névjegy", title)
+        self.assertIn(version_info.APP_VERSION, text)
+        self.assertIn("Debian Súgó", text)
+
+    def test_about_follows_an_edited_version(self):
+        with mock.patch("sugo.about.build_info", return_value={
+                "version": "9.9.9", "channel": "preview", "branch": "preview", "commit": "c0ffee1", "date": "2030-01-01"}), \
+                mock.patch.object(QMessageBox, "about") as about:
+            self.win.show_about()
+        self.assertIn("<b>9.9.9</b> (preview)", about.call_args[0][2])
+        self.assertIn("c0ffee1", about.call_args[0][2])
+
+
 class TestSettingsDialog(GuiTestCase):
     def test_dialog_lists_all_themes_and_shows_current(self):
         QSettings().setValue("theme", "dark")

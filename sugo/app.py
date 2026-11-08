@@ -7,7 +7,8 @@ from PyQt5.QtCore import QSettings, QT_VERSION_STR, qInstallMessageHandler
 from PyQt5.QtWidgets import QApplication, QMessageBox
 
 from . import app_logging
-from .config import APP_NAME, APP_VERSION
+from .build_info import build_info
+from .config import APP_NAME
 from .main_window import MainWindow
 from .sample_help import populate_sample
 from .store import Store, StoreError
@@ -36,7 +37,9 @@ def main() -> int:
     app_logging.setup_logging(app_logging.saved_level())
     app_logging.install_excepthook()
     qInstallMessageHandler(app_logging.qt_message_handler)        # a Qt üzenetei is a naplóba
-    log.info("=== %s %s indul (Python %s, Qt %s) ===", APP_NAME, APP_VERSION,
+    info = build_info()
+    build = ", ".join(x for x in (info["channel"], info["branch"], info["commit"]) if x)
+    log.info("=== %s %s [%s] indul (Python %s, Qt %s) ===", APP_NAME, info["version"], build,
              sys.version.split()[0], QT_VERSION_STR)
     init_system_palette(app)
     apply_theme(app, QSettings().value("theme", "auto"))

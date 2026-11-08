@@ -12,7 +12,8 @@ from PyQt5.QtWidgets import (
     QToolBar, QVBoxLayout, QWidget,
 )
 
-from .config import APP_NAME, APP_VERSION
+from .about import about_html
+from .config import APP_NAME
 from .dialogs import HistoryDialog, TrashDialog
 from .document_view import DocumentView
 from .exporter import export_html_folder
@@ -771,8 +772,4 @@ class MainWindow(QMainWindow):
         QMessageBox.information(self, "Súgó", "A program súgója később készül el.")
 
     def show_about(self) -> None:
-        QMessageBox.about(
-            self, f"Névjegy - {APP_NAME}",
-            f"<h3>{APP_NAME}</h3><p>Verzió: {APP_VERSION}</p>"
-            "<p>Magyar nyelvű Debian / Linux súgó és tudásbázis.</p>"
-            "<p>Készítette: Szabó Gergely</p>")
+        QMessageBox.about(self, f"Névjegy - {APP_NAME}", about_html())

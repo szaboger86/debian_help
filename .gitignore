@@ -24,3 +24,6 @@ debian-sugo.desktop
 
 # Backup fájlok
 backup/
+
+# Csomagoláskor generált build-bélyeg (a .deb build szkript írja)
+sugo/_build_stamp.py
