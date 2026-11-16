@@ -5,11 +5,12 @@ from pathlib import Path
 
 import PySide6
 from PySide6.QtCore import QSettings, qInstallMessageHandler, qVersion
+from PySide6.QtGui import QGuiApplication, QIcon
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 from . import app_logging, icons
 from .build_info import build_info
-from .config import APP_NAME
+from .config import APP_NAME, ROOT_DIR
 from .main_window import MainWindow
 from .sample_help import populate_sample
 from .store import Store, StoreError
@@ -31,6 +32,22 @@ def open_working_store() -> Store:
     return store
 
 
+# Csatorna -> csomag/.desktop neve (a packaging/deb/build_deb.sh ugyanezt a nevet adja a .desktop fájlnak
+# és az ikonnak). Waylandon a Wayland app-id = a .desktop fájl neve; ebből találja meg a shell az ikont.
+_DESKTOP_IDS = {"stable": "debian-sugo", "preview": "debian-sugo-preview", "dev": "debian-sugo-dev"}
+
+
+def _setup_app_identity(app: QApplication, channel: str) -> None:
+    """Wayland app-id + ablak-/tálcaikon. Az app-id nélkül a Qt a futtatható nevét ('python3') használja,
+    így a shell nem párosítja a .desktop fájllal, és az ikon hiányzik a címsorból és a panelről."""
+    desktop_id = _DESKTOP_IDS.get(channel, "debian-sugo")
+    QGuiApplication.setDesktopFileName(desktop_id)
+    icon = QIcon.fromTheme(desktop_id)                      # telepített csomag: hicolor ikon
+    if icon.isNull():                                       # forrásból futtatva: a repó logója
+        icon = QIcon(str(ROOT_DIR / "debian-help-logo.png"))
+    app.setWindowIcon(icon)
+
+
 def main() -> int:
     app = QApplication(sys.argv)
     app.setApplicationName("debian-sugo")
@@ -49,6 +66,7 @@ def main() -> int:
     if not app_logging.settings_writable():
         log.error("A beállítások fájlja nem írható: %s", app_logging.settings_file())
     icons.setup_icon_theme()                                      # rendszer ikontéma (KDE/GTK) a venv-es Qt-nak
+    _setup_app_identity(app, info["channel"])                     # Wayland app-id + ablakikon (az ikontéma után)
     init_system_palette(app)
     apply_theme(app, QSettings().value("theme", "auto"))
 
