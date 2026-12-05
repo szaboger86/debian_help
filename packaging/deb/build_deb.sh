@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Debian Súgó .deb készítése. A csatornát az ág dönti el (BUILD_BRANCH, ezt a
-# ~/Projects-helyi/build-select.sh adja; kézi futtatásnál a git ág):
+# ~/Projects/build-select.sh adja; kézi futtatásnál a git ág):
 #   main -> stabil (debian-sugo), preview -> előzetes (debian-sugo-preview), egyéb -> dev.
 set -euo pipefail
 
